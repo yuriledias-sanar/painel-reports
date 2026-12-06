@@ -39,6 +39,7 @@ export function WidgetChart({ grupos, agruparPor, empilharPor, titulo, onSelect 
     ? (empilharPor === 'categoria' ? ordenarVisuais : (c: string[]) => c)([...new Set(grupos.flatMap(g => Object.keys(visuais(g.partes))))])
     : []
   const empilhado = partesChaves.length > 0
+  const topoDaPilha = (linha: Linha) => [...partesChaves].reverse().find(k => Number(linha[k]) > 0)
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -68,19 +69,27 @@ export function WidgetChart({ grupos, agruparPor, empilharPor, titulo, onSelect 
               }}
             />
             {empilhado ? (
-              <>
-                {partesChaves.map((k, i) => (
-                  <Bar
-                    key={k} dataKey={k} stackId="pilha" maxBarSize={24} cursor="pointer"
-                    fill={corDaParte(k, empilharPor, i)} stroke="var(--surface)" strokeWidth={1}
-                    onClick={d => { const c = chaveClicada(d); if (c) onSelect?.(c, k) }}
+              partesChaves.map((k, i) => (
+                <Bar
+                  key={k} dataKey={k} stackId="pilha" maxBarSize={24} cursor="pointer"
+                  fill={corDaParte(k, empilharPor, i)} stroke="var(--surface)" strokeWidth={1}
+                  onClick={d => { const c = chaveClicada(d); if (c) onSelect?.(c, k) }}
+                >
+                  {/* o total aparece uma vez por barra, sobre o último segmento visível da pilha */}
+                  <LabelList
+                    dataKey={k}
+                    content={p => {
+                      const linha = linhas[Number(p.index)]
+                      if (!linha || topoDaPilha(linha) !== k) return null
+                      return (
+                        <text x={Number(p.x) + Number(p.width) / 2} y={Number(p.y) - 6} textAnchor="middle" fill="var(--text-primary)" fontSize={12}>
+                          {linha.total}
+                        </text>
+                      )
+                    }}
                   />
-                ))}
-                {/* barra de altura zero no topo da pilha, só para posicionar o total */}
-                <Bar dataKey="zero" stackId="pilha" fill="none" isAnimationActive={false} legendType="none">
-                  <LabelList dataKey="total" position="top" fill="var(--text-primary)" fontSize={12} />
                 </Bar>
-              </>
+              ))
             ) : (
               <Bar dataKey="total" maxBarSize={24} radius={[4, 4, 0, 0]} cursor="pointer" onClick={d => { const c = chaveClicada(d); if (c) onSelect?.(c) }}>
                 {linhas.map(l => (
