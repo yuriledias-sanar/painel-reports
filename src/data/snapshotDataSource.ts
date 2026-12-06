@@ -1,6 +1,6 @@
 import { defaultConfig } from '../domain/defaults'
-import type { BUConfig, BUFilter, Report, Widget } from '../domain/types'
-import type { DataSource, Snapshot } from './dataSource'
+import type { BUConfig, BUFilter, Widget } from '../domain/types'
+import type { DataSource, ReportsResult, Snapshot } from './dataSource'
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
@@ -56,11 +56,11 @@ export class SnapshotDataSource implements DataSource {
     this.fetchFn = opts.fetchFn ?? ((...a) => globalThis.fetch(...a))
   }
 
-  async loadReports(): Promise<Report[]> {
+  async loadReports(): Promise<ReportsResult> {
     const res = await this.fetchFn(this.url)
     if (!res.ok) throw new Error(`Não foi possível carregar os dados (${res.status}).`)
     const snap = (await res.json()) as Snapshot
-    return snap.reports
+    return { reports: snap.reports, geradoEm: snap.geradoEm }
   }
 
   async loadConfig(bu: BUFilter): Promise<BUConfig> {

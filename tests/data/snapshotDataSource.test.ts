@@ -64,10 +64,12 @@ test('resetConfig apaga o salvo e devolve o padrão', async () => {
   expect(st.getItem(KEY('Sanarflix'))).toBeNull()
 })
 
-test('loadReports lê o array "reports" do arquivo', async () => {
-  const fetchFn = (async () => new Response(JSON.stringify({ geradoEm: '2026-12-04', fonte: 'teste', reports: [{ id: '1' }, { id: '2' }] }))) as typeof fetch
+test('loadReports devolve os reports e a data de geração do arquivo', async () => {
+  const fetchFn = (async () => new Response(JSON.stringify({ geradoEm: '2026-12-04T10:00:00Z', fonte: 'teste', reports: [{ id: '1' }, { id: '2' }] }))) as typeof fetch
   const ds = new SnapshotDataSource({ storage: memoria(), fetchFn, url: '/x.json' })
-  expect((await ds.loadReports()).map(r => r.id)).toEqual(['1', '2'])
+  const { reports, geradoEm } = await ds.loadReports()
+  expect(reports.map(r => r.id)).toEqual(['1', '2'])
+  expect(geradoEm).toBe('2026-12-04T10:00:00Z')
 })
 
 test('loadReports falha com mensagem clara se o arquivo não carrega', async () => {
