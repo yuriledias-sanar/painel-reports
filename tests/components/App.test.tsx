@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../../src/App'
 import type { DataSource } from '../../src/data/dataSource'
@@ -77,4 +77,80 @@ test('falha ao carregar os dados mostra mensagem de erro', async () => {
   const { ds } = fakeDs([], { loadReports: async () => { throw new Error('Não foi possível carregar os dados (404).') } })
   render(<App dataSource={ds} hoje={HOJE} />)
   expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar os dados (404).')
+})
+
+describe('edição do painel', () => {
+  const dadosFlix = [
+    mkReport({ bu: 'Sanarflix', etapa: 'Slides', categoria: 'Conteúdo', dataReport: '2026-11-01', titulo: 'Aula antiga A', responsaveis: ['Beatriz Maciel'] }),
+    mkReport({ bu: 'Sanarflix', etapa: 'Slides', categoria: 'Conteúdo', dataReport: '2026-11-02', titulo: 'Aula antiga B' }),
+    mkReport({ bu: 'Sanarflix', etapa: 'Slides', categoria: 'Slides', dataReport: '2026-11-03', titulo: 'Aula de slides' }),
+  ]
+
+  test('Restaurar pede confirmação; cancelar não mexe; confirmar volta ao padrão', async () => {
+    const user = userEvent.setup()
+    const resetConfig = vi.fn(async (bu: Parameters<DataSource['resetConfig']>[0]) => defaultConfig(bu))
+    const { ds } = fakeDs(dadosFlix, { resetConfig })
+    render(<App dataSource={ds} hoje={HOJE} />)
+    const campo = () => within(screen.getByRole('region', { name: 'Backlog pendente' })).getByLabelText('Há mais de (dias)')
+    await screen.findByRole('region', { name: 'Backlog pendente' })
+    await user.clear(campo())
+    await user.type(campo(), '3')
+
+    await user.click(screen.getByRole('button', { name: 'Restaurar' }))
+    const dialogo = screen.getByRole('dialog', { name: /restaurar/i })
+    await user.click(within(dialogo).getByRole('button', { name: 'Cancelar' }))
+    expect(resetConfig).not.toHaveBeenCalled()
+    expect(campo()).toHaveValue('3')
+
+    await user.click(screen.getByRole('button', { name: 'Restaurar' }))
+    await user.click(within(screen.getByRole('dialog', { name: /restaurar/i })).getByRole('button', { name: 'Restaurar' }))
+    await waitFor(() => expect(resetConfig).toHaveBeenCalledWith('Sanarflix'))
+    await waitFor(() => expect(campo()).toHaveValue('7'))
+  })
+
+  test('Novo gráfico cria o widget e salva a config', async () => {
+    const user = userEvent.setup()
+    const { ds, saveConfig } = fakeDs(dadosFlix)
+    render(<App dataSource={ds} hoje={HOJE} />)
+    await screen.findByRole('region', { name: 'Backlog pendente' })
+    await user.click(screen.getByRole('button', { name: /novo gráfico/i }))
+    const dialogo = screen.getByRole('dialog', { name: 'Novo gráfico' })
+    await user.type(within(dialogo).getByLabelText('Título'), 'Slides da Beatriz')
+    await user.click(within(dialogo).getByRole('checkbox', { name: 'Beatriz Maciel' }))
+    await user.click(within(dialogo).getByRole('button', { name: 'Salvar' }))
+    const novo = await screen.findByRole('region', { name: 'Slides da Beatriz' })
+    expect(within(novo).getByTestId('contagem')).toHaveTextContent('1')
+    await waitFor(() => expect(saveConfig).toHaveBeenCalledWith('Sanarflix', expect.objectContaining({
+      widgets: expect.arrayContaining([expect.objectContaining({ titulo: 'Slides da Beatriz', filtros: { responsaveis: ['Beatriz Maciel'] } })]),
+    })))
+  })
+
+  test('Editar pelo menu do cartão altera o widget existente', async () => {
+    const user = userEvent.setup()
+    const { ds } = fakeDs(dadosFlix)
+    render(<App dataSource={ds} hoje={HOJE} />)
+    await screen.findByRole('region', { name: 'Slides' })
+    await user.click(screen.getByRole('button', { name: 'Ações de Slides' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Editar' }))
+    const dialogo = screen.getByRole('dialog', { name: 'Editar gráfico' })
+    const titulo = within(dialogo).getByLabelText('Título')
+    await user.clear(titulo)
+    await user.type(titulo, 'Slides renomeado')
+    await user.click(within(dialogo).getByRole('button', { name: 'Salvar' }))
+    expect(await screen.findByRole('region', { name: 'Slides renomeado' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Slides' })).not.toBeInTheDocument()
+  })
+
+  test('clicar numa barra abre a lista só com os reports daquela fatia', async () => {
+    const { ds } = fakeDs(dadosFlix)
+    render(<App dataSource={ds} hoje={HOJE} />)
+    const cartao = await screen.findByRole('region', { name: 'Slides' })
+    // widget "Slides" (SLA 7) agrupa por categoria: barras Conteúdo (2) e Slides (1)
+    await waitFor(() => expect(cartao.querySelectorAll('.recharts-bar-rectangle').length).toBeGreaterThan(0), { timeout: 4000 })
+    fireEvent.click(cartao.querySelector('.recharts-bar-rectangle')!)
+    const dialogo = await screen.findByRole('dialog', { name: /Slides · Conteúdo/ })
+    expect(within(dialogo).getByText('2 aulas')).toBeInTheDocument()
+    expect(within(dialogo).getByText('Aula antiga A')).toBeInTheDocument()
+    expect(within(dialogo).queryByText('Aula de slides')).not.toBeInTheDocument()
+  })
 })

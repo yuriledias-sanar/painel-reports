@@ -10,6 +10,44 @@ interface Props {
   hoje: Date
   onChange: (w: Widget) => void
   onSelectSlice?: (chave: string, parte?: string) => void
+  onEditar?: () => void
+  onDuplicar?: () => void
+  onExcluir?: () => void
+}
+
+function MenuDoCartao({ titulo, acoes }: { titulo: string; acoes: { rotulo: string; fazer: () => void }[] }) {
+  const [aberto, setAberto] = useState(false)
+  useEffect(() => {
+    if (!aberto) return
+    const fechar = (e: KeyboardEvent) => { if (e.key === 'Escape') setAberto(false) }
+    document.addEventListener('keydown', fechar)
+    return () => document.removeEventListener('keydown', fechar)
+  }, [aberto])
+  return (
+    <div className="relative">
+      <button
+        type="button" aria-label={`Ações de ${titulo}`} aria-haspopup="menu" aria-expanded={aberto}
+        onClick={() => setAberto(v => !v)} onBlur={e => { if (!e.currentTarget.parentElement?.contains(e.relatedTarget)) setAberto(false) }}
+        className="rounded px-1.5 text-lg leading-none text-muted hover:bg-page hover:text-ink"
+      >
+        ⋯
+      </button>
+      {aberto && (
+        <ul role="menu" className="absolute right-0 z-20 mt-1 w-32 rounded-md border border-line bg-surface py-1 text-sm shadow-lg">
+          {acoes.map(a => (
+            <li key={a.rotulo} role="none">
+              <button
+                type="button" role="menuitem" className="block w-full px-3 py-1.5 text-left hover:bg-page"
+                onClick={() => { setAberto(false); a.fazer() }}
+              >
+                {a.rotulo}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
 }
 
 /** Converte o texto digitado em dias inteiros ≥ 0; null se não for número válido. */
@@ -18,7 +56,7 @@ function lerDias(texto: string): number | null {
   return /^\d+(\.\d*)?$/.test(t) ? Math.floor(Number(t)) : null
 }
 
-export function WidgetCard({ widget, reports, hoje, onChange, onSelectSlice }: Props) {
+export function WidgetCard({ widget, reports, hoje, onChange, onSelectSlice, onEditar, onDuplicar, onExcluir }: Props) {
   const filtrados = useMemo(() => filterReports(reports, widget, hoje), [reports, widget, hoje])
   const grupos = useMemo(() => groupCounts(filtrados, widget.agruparPor, widget.empilharPor), [filtrados, widget.agruparPor, widget.empilharPor])
   const [texto, setTexto] = useState(String(widget.slaDias))
@@ -33,6 +71,12 @@ export function WidgetCard({ widget, reports, hoje, onChange, onSelectSlice }: P
     const dias = lerDias(valor)
     if (dias !== null && dias !== widget.slaDias) onChange({ ...widget, slaDias: dias })
   }
+
+  const acoes = [
+    onEditar && { rotulo: 'Editar', fazer: onEditar },
+    onDuplicar && { rotulo: 'Duplicar', fazer: onDuplicar },
+    onExcluir && { rotulo: 'Excluir', fazer: onExcluir },
+  ].filter((a): a is { rotulo: string; fazer: () => void } => Boolean(a))
 
   return (
     <section aria-label={widget.titulo} className="flex h-full flex-col rounded-lg border border-line bg-surface p-4 shadow-sm">
@@ -55,6 +99,7 @@ export function WidgetCard({ widget, reports, hoje, onChange, onSelectSlice }: P
             <strong data-testid="contagem" className="block text-4xl font-semibold leading-none text-accent">{filtrados.length}</strong>
             <span className="text-[11px] text-muted">{filtrados.length === 1 ? 'aula' : 'aulas'}</span>
           </div>
+          {acoes.length > 0 && <MenuDoCartao titulo={widget.titulo} acoes={acoes} />}
         </div>
       </header>
       {filtrados.length === 0 ? (

@@ -1,3 +1,4 @@
+import { slug } from '../lib/slug'
 import type { BUConfig, BUFilter, Widget } from './types'
 
 export const ETAPAS_ENCERRADAS = ['Concluído', 'Backlog', 'Sem resolução']
@@ -14,10 +15,6 @@ function slaPadraoDaEtapa(etapa: string): number {
   if (etapa === 'Slides') return 7
   if (etapa === 'Pedagógico') return 0
   return 15
-}
-
-function slug(s: string): string {
-  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 }
 
 export function defaultConfig(bu: BUFilter): BUConfig {

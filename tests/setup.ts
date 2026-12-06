@@ -11,3 +11,11 @@ vi.mock('recharts', async importOriginal => {
       cloneElement(children, { width: 480, height: 240 }),
   }
 })
+
+// jsdom não tem ResizeObserver (usado pela grade e pelo Recharts).
+class ResizeObserverStub {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver
