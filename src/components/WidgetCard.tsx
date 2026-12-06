@@ -82,7 +82,7 @@ export function WidgetCard({ widget, reports, hoje, onChange, onSelectSlice, onE
     <section aria-label={widget.titulo} className="flex h-full flex-col rounded-lg border border-line bg-surface p-4 shadow-sm">
       <header className="flex items-start justify-between gap-3">
         <div className="widget-drag-handle min-w-0 cursor-grab">
-          <h2 className="truncate text-lg font-semibold text-ink">{widget.titulo}</h2>
+          <h2 className="truncate text-lg font-semibold text-ink" title={widget.titulo}>{widget.titulo}</h2>
           <p className="text-xs text-accent">{descreverFiltros(widget)}</p>
         </div>
         <div className="flex shrink-0 items-start gap-3">

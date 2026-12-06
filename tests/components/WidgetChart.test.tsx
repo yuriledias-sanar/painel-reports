@@ -42,3 +42,17 @@ test('gráfico simples mostra o valor no topo e tem tabela acessível', () => {
   expect(textosDoSvg(container)).toContain('9')
   expect(screen.getByRole('table', { name: 'Pedagógico' })).toBeInTheDocument()
 })
+
+describe('rótulos do eixo X não se sobrepõem', () => {
+  const grupo = (chave: string): GroupCount => ({ chave, total: 1, partes: {} })
+  const girados = (c: HTMLElement) => [...c.querySelectorAll('svg text')].filter(t => (t.getAttribute('transform') ?? '').startsWith('rotate'))
+
+  test('com mais de 4 barras os nomes são girados', () => {
+    const { container } = render(<WidgetChart grupos={['Conteúdo', 'Gabarito', 'Slides', 'Alternativa', 'Professor', 'Tema'].map(grupo)} agruparPor="categoria" titulo="Muitas" />)
+    expect(girados(container).length).toBeGreaterThanOrEqual(6)
+  })
+  test('com até 4 barras ficam na horizontal', () => {
+    const { container } = render(<WidgetChart grupos={['Conteúdo', 'Slides'].map(grupo)} agruparPor="categoria" titulo="Poucas" />)
+    expect(girados(container)).toHaveLength(0)
+  })
+})

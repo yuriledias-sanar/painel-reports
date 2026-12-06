@@ -21,6 +21,20 @@ function encurtar(texto: string, max = 16): string {
   return texto.length > max ? `${texto.slice(0, max - 1)}…` : texto
 }
 
+/** Nome da barra no eixo X: curto, e girado quando há muitas barras (não se sobrepõe em cartões estreitos). */
+function TickX({ x, y, payload, girar }: { x?: number; y?: number; payload?: { value: string }; girar: boolean }) {
+  const px = Number(x)
+  const py = Number(y) + 12
+  return (
+    <text
+      x={px} y={py} fill="var(--text-secondary)" fontSize={11}
+      textAnchor={girar ? 'end' : 'middle'} transform={girar ? `rotate(-35 ${px} ${py})` : undefined}
+    >
+      {encurtar(String(payload?.value ?? ''), girar ? 16 : 16)}
+    </text>
+  )
+}
+
 function chaveClicada(d: unknown): string | undefined {
   const x = d as { payload?: { chave?: string }; chave?: string } | undefined
   return x?.payload?.chave ?? x?.chave
@@ -39,15 +53,17 @@ export function WidgetChart({ grupos, agruparPor, empilharPor, titulo, onSelect 
     ? (empilharPor === 'categoria' ? ordenarVisuais : (c: string[]) => c)([...new Set(grupos.flatMap(g => Object.keys(visuais(g.partes))))])
     : []
   const empilhado = partesChaves.length > 0
+  // Muitas barras: nomes girados e mais curtos, para não se sobreporem em cartões estreitos.
+  const girar = grupos.length > 4
   const topoDaPilha = (linha: Linha) => [...partesChaves].reverse().find(k => Number(linha[k]) > 0)
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1" style={{ minHeight: 120 }}>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={linhas} margin={{ top: 18, right: 8, bottom: 0, left: -18 }} barCategoryGap="30%">
+          <BarChart data={linhas} margin={{ top: 18, right: 8, bottom: 0, left: girar ? 22 : -18 }} barCategoryGap="30%">
             <CartesianGrid vertical={false} stroke="var(--line)" strokeWidth={1} />
-            <XAxis dataKey="chave" tickLine={false} axisLine={{ stroke: 'var(--line)' }} tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} tickFormatter={(v: string) => encurtar(v)} interval={0} />
+            <XAxis dataKey="chave" tickLine={false} axisLine={{ stroke: 'var(--line)' }} interval={0} height={girar ? 68 : 30} tick={<TickX girar={girar} />} />
             <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} />
             <Tooltip
               cursor={{ fill: 'var(--line)', opacity: 0.45 }}
