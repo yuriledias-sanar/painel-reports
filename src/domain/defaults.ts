@@ -5,8 +5,8 @@ export const ETAPAS_ENCERRADAS = ['Concluído', 'Backlog', 'Sem resolução']
 const ETAPAS_POR_BU: Record<BUFilter, string[]> = {
   Sanarflix: ['Edição', 'Slides', 'Pedagógico', 'Em investigação'],
   Pós: ['Em análise', 'Aguardando Comunicação', 'Aguardando Coordenador', 'Aguardando regravação', 'Slides', 'Edição'],
-  Fellow: ['Pedagógico'],
-  Cetrus: [],
+  Fellow: ['Pedagógico', 'Edição'],
+  Cetrus: ['Edição'],
   Todas: [],
 }
 

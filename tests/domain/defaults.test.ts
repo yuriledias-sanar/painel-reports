@@ -10,9 +10,9 @@ test('Sanarflix: widgets gerais + etapas, com os SLAs do print', () => {
 test('Pós tem 6 widgets de etapa além dos 2 gerais', () => {
   expect(titulos('Pós').slice(2)).toEqual(['Em análise', 'Aguardando Comunicação', 'Aguardando Coordenador', 'Aguardando regravação', 'Slides', 'Edição'])
 })
-test('Fellow tem Pedagógico; Cetrus e Todas só os gerais', () => {
-  expect(titulos('Fellow').slice(2)).toEqual(['Pedagógico'])
-  expect(titulos('Cetrus')).toHaveLength(2)
+test('Fellow tem Pedagógico e Edição; Cetrus tem Edição; Todas só os gerais', () => {
+  expect(titulos('Fellow').slice(2)).toEqual(['Pedagógico', 'Edição'])
+  expect(titulos('Cetrus').slice(2)).toEqual(['Edição'])
   expect(titulos('Todas')).toHaveLength(2)
 })
 test('ids únicos, versão 1 e Fora do SLA exclui as etapas encerradas', () => {
