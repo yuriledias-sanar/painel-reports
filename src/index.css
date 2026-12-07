@@ -4,24 +4,31 @@
 
 /*
  * Sistema visual do painel.
- * - Interface neutra; um só acento (azul) para ação, foco e estado. Cor de dados fica nas séries.
+ * - Paleta e tipografia (Inter) inspiradas na referência: azul royal para ação, foco e números-chave; cor de dados fica nas séries.
  * - Uma escala de raios (--r-lg cartões e janelas, --r-md menus, --r-sm controles) e uma altura de controle.
  * - Movimento só onde responde ao ponteiro: botão sobe 1px e afunda ao clicar, indicador do seletor desliza.
  */
 @layer base {
   :root {
     color-scheme: light;
-    --page: #f5f6f8;
+    /* Paleta da referência: azul royal de ação, cinza-claro de fundo, cartões brancos, selos em tons suaves. */
+    --page: #f4f5f8;
     --surface: #ffffff;
-    --surface-2: #f0f2f5;
-    --line: #e3e6ea;
-    --line-strong: #cdd2d9;
-    --text-primary: #15181d;
-    --text-secondary: #596270;
-    --accent: #1757ac;
+    --surface-2: #eff1f5;
+    --line: #e1e5ea;
+    --line-strong: #cbd2db;
+    --text-primary: #14181f;
+    --text-secondary: #596474;
+    --accent: #0b3b9f;
     --accent-ink: #ffffff;
-    --accent-soft: rgb(23 87 172 / 0.1);
+    --accent-soft: rgb(11 59 159 / 0.09);
     --danger: #b42318;
+    --tint-blue: #e3ecff;
+    --tint-blue-ink: #1a47a8;
+    --tint-amber: #fdf0d0;
+    --tint-amber-ink: #85560a;
+    --tint-rose: #fde4e4;
+    --tint-rose-ink: #a32a2a;
 
     --series-1: #257de0;
     --series-2: #f47230;
@@ -36,8 +43,8 @@
     --r-lg: 12px;
     --r-md: 10px;
     --r-sm: 8px;
-    --ctl-h: 40px;
-    --shadow-pop: 0 12px 32px -8px rgb(21 24 29 / 0.22), 0 2px 6px rgb(21 24 29 / 0.06);
+    --ctl-h: 38px;
+    --shadow-pop: 0 12px 32px -8px rgb(20 24 31 / 0.22), 0 2px 6px rgb(20 24 31 / 0.06);
 
     --m-in: 150ms;
     --m-out: 120ms;
@@ -46,62 +53,14 @@
     --m-slide: 240ms;
     --ease: cubic-bezier(0.2, 0, 0, 1);
   }
-  @media (prefers-color-scheme: dark) {
-    :root:where(:not([data-theme='light'])) {
-      color-scheme: dark;
-      --page: #0e0f11;
-      --surface: #17181b;
-      --surface-2: #212327;
-      --line: #2a2c31;
-      --line-strong: #3b3e45;
-      --text-primary: #eceef1;
-      --text-secondary: #a0a6b1;
-      --accent: #6aabf1;
-      --accent-ink: #0b1b30;
-      --accent-soft: rgb(106 171 241 / 0.14);
-      --danger: #f0766b;
-      --series-1: #338ced;
-      --series-2: #e76624;
-      --series-3: #00a888;
-      --series-4: #d28e05;
-      --series-5: #e24d8b;
-      --series-6: #0aac23;
-      --series-7: #b88660;
-      --series-other: #6b7280;
-      --series-neutral: #94a3b8;
-      --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.3);
-    }
-  }
-  :root[data-theme='dark'] {
-    color-scheme: dark;
-    --page: #0e0f11;
-    --surface: #17181b;
-    --surface-2: #212327;
-    --line: #2a2c31;
-    --line-strong: #3b3e45;
-    --text-primary: #eceef1;
-    --text-secondary: #a0a6b1;
-    --accent: #6aabf1;
-    --accent-ink: #0b1b30;
-    --accent-soft: rgb(106 171 241 / 0.14);
-    --danger: #f0766b;
-    --series-1: #338ced;
-    --series-2: #e76624;
-    --series-3: #00a888;
-    --series-4: #d28e05;
-    --series-5: #e24d8b;
-    --series-6: #0aac23;
-    --series-7: #b88660;
-    --series-other: #6b7280;
-    --series-neutral: #94a3b8;
-    --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.3);
-  }
   html { -webkit-text-size-adjust: 100%; }
   body {
     background: var(--page);
     color: var(--text-primary);
-    font-family: 'Geist Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    font-feature-settings: 'ss01', 'cv11';
+    font-family: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    font-feature-settings: 'cv11', 'ss03';
     -webkit-font-smoothing: antialiased;
   }
   h1, h2 { letter-spacing: -0.015em; }
@@ -152,20 +111,28 @@
   }
   @media (hover: hover) and (pointer: fine) { .link:hover { background-size: 100% 1px; } }
 
-  /* Seletor de BU: um só indicador que desliza até a opção ativa. */
-  .seg { position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; background: var(--surface-2); border: 1px solid var(--line); border-radius: calc(var(--r-sm) + 3px); }
+  /* Seletor de BU: pílula com um só indicador azul que desliza até a opção ativa. */
+  .seg { position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 999px; }
   .seg-thumb {
     position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n));
-    border-radius: var(--r-sm); background: var(--surface); box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px rgb(0 0 0 / 0.08);
+    border-radius: 999px; background: var(--accent);
     transform: translateX(calc(var(--i) * 100%)); transition: transform var(--m-slide) var(--ease);
   }
   .seg-opt {
-    position: relative; z-index: 1; min-height: calc(var(--ctl-h) - 8px); padding: 0 0.875rem; border-radius: var(--r-sm);
-    font-size: 0.875rem; font-weight: 500; color: var(--text-secondary); transition: color var(--m-out) var(--ease);
+    position: relative; z-index: 1; min-height: calc(var(--ctl-h) - 8px); padding: 0 0.875rem; border-radius: 999px;
+    font-size: 0.8125rem; font-weight: 500; color: var(--text-secondary); transition: color var(--m-out) var(--ease);
   }
-  .seg-opt[aria-pressed='true'] { color: var(--text-primary); }
-  @media (hover: hover) and (pointer: fine) { .seg-opt:hover { color: var(--text-primary); } }
+  .seg-opt[aria-pressed='true'] { color: var(--accent-ink); }
+  @media (hover: hover) and (pointer: fine) { .seg-opt[aria-pressed='false']:hover { color: var(--text-primary); } }
   @media (pointer: coarse) { .seg-opt { min-height: 40px; } }
+
+  /* Selo: texto curto num tom suave (azul, âmbar, rosa), como os da referência. */
+  .badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 1px 8px; font-size: 0.75rem; font-weight: 500; line-height: 1.5; background: var(--tint-blue); color: var(--tint-blue-ink); }
+  .badge-amber { background: var(--tint-amber); color: var(--tint-amber-ink); }
+  .badge-rose { background: var(--tint-rose); color: var(--tint-rose-ink); }
+
+  /* Legenda pequena em caixa-alta, a do número-chave. */
+  .caption { font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); }
 
   /* Janela e menu: entram em 200ms, sem escala nem salto. */
   .pop-in { animation: pop-in var(--m-panel) var(--ease) both; }

@@ -93,14 +93,14 @@ export function WidgetCard({ widget, reports, hoje, onChange, onSelectSlice, onE
     <section aria-label={widget.titulo} className="card flex h-full flex-col p-4 sm:p-5">
       <header className="flex items-start gap-2">
         <div className="widget-drag-handle min-w-0 flex-1 cursor-grab active:cursor-grabbing">
-          <h2 className="line-clamp-2 text-base font-semibold leading-snug text-ink [overflow-wrap:anywhere]" title={widget.titulo}>{widget.titulo}</h2>
+          <h2 className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink [overflow-wrap:anywhere]" title={widget.titulo}>{widget.titulo}</h2>
           <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-muted" title={descricao}>{descricao}</p>
         </div>
         {acoes.length > 0 && <div className="-mr-1.5 -mt-1 shrink-0"><MenuDoCartao titulo={widget.titulo} acoes={acoes} /></div>}
       </header>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="flex items-baseline gap-2">
-          <strong data-testid="contagem" className="text-[40px] font-semibold leading-none tracking-tight text-ink">{filtrados.length}</strong>
+          <strong data-testid="contagem" className="text-[40px] font-semibold leading-none tracking-tight text-accent">{filtrados.length}</strong>
           <span className="text-sm text-muted">{filtrados.length === 1 ? 'aula' : 'aulas'}</span>
         </div>
         <label className="flex items-center gap-2 text-[13px] text-muted">

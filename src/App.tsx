@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BuSelector } from './components/BuSelector'
 import { Dashboard } from './components/Dashboard'
 import { DrillDown } from './components/DrillDown'
+import { Resumo } from './components/Resumo'
 import { botao, botaoPrimario, Modal } from './components/ui/modal'
 import { WidgetEditor } from './components/WidgetEditor'
 import type { DataSource } from './data/dataSource'
@@ -114,38 +115,49 @@ export default function App({ dataSource, hoje }: Props) {
   const rotuloBu = bu === 'Todas' ? 'Todas as BUs' : bu
 
   return (
-    <main className="mx-auto min-h-screen max-w-[1400px] px-4 pb-12 pt-6 sm:px-6">
-      <header className="rise-in flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-        <div className="flex items-center gap-3.5">
-          <Marca />
-          <div>
-            <p className="text-[13px] font-medium text-muted">Report de Plataforma · {rotuloBu}</p>
-            <h1 className="text-2xl font-semibold leading-tight text-ink sm:text-[28px]">Painel de reports</h1>
+    <div className="min-h-screen">
+      <header className="rise-in border-b border-line bg-surface">
+        <div className="mx-auto flex max-w-[1920px] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3">
+            <Marca />
+            <div>
+              <p className="text-xs font-medium text-muted">Report de Plataforma · {rotuloBu}</p>
+              <h1 className="text-xl font-semibold leading-tight text-ink">Painel de reports</h1>
+            </div>
           </div>
-        </div>
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <BuSelector valor={bu} onChange={setBu} />
-          <div className="flex w-full gap-2 sm:w-auto">
-            <button type="button" className={cn(botao, 'flex-1 sm:flex-none')} disabled={!config} onClick={() => setConfirmandoRestaurar(true)}>Restaurar</button>
-            <button type="button" className={cn(botaoPrimario, 'flex-1 sm:flex-none')} disabled={!config} onClick={() => setEditor({ widget: null })}>
-              <span aria-hidden className="text-base leading-none">+</span> Novo gráfico
-            </button>
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <BuSelector valor={bu} onChange={setBu} />
+            <div className="flex w-full gap-2 sm:w-auto">
+              <button type="button" className={cn(botao, 'flex-1 sm:flex-none')} disabled={!config} onClick={() => setConfirmandoRestaurar(true)}>Restaurar</button>
+              <button type="button" className={cn(botaoPrimario, 'flex-1 sm:flex-none')} disabled={!config} onClick={() => setEditor({ widget: null })}>
+                <span aria-hidden className="text-base leading-none">+</span> Novo gráfico
+              </button>
+            </div>
           </div>
         </div>
       </header>
-      <div className="mb-4 mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-line pt-3 text-[13px] text-muted">
-        <p>{geradoEm ? <span className="tabular">Dados de {formatarData(geradoEm)}</span> : 'Dados do board do monday'}</p>
-        <p>Clique em uma coluna para ver as aulas. Arraste um cartão pelo título para mover.</p>
-      </div>
-      {erro && (
-        <p role="alert" className="card border-danger/40 p-4 text-sm text-ink">
-          <span className="mr-2 font-semibold text-danger">Erro</span>{erro}
-        </p>
-      )}
-      {!erro && (!reports || !config) && <Carregando />}
-      {!erro && reports && config && (
-        <Dashboard config={config} reports={doBu} hoje={agora} onConfigChange={mudarConfig} onSelectSlice={abrirFatia} onEditar={w => setEditor({ widget: w })} />
-      )}
+      <main className="mx-auto grid max-w-[1920px] items-start gap-5 px-4 pb-12 pt-4 sm:px-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-[13px] text-muted">
+            <p>{geradoEm ? <span className="tabular">Dados de {formatarData(geradoEm)}</span> : 'Dados do board do monday'}</p>
+            <p>Clique em uma coluna para ver as aulas. Arraste um cartão pelo título para mover.</p>
+          </div>
+          {erro && (
+            <p role="alert" className="card border-danger/40 p-4 text-sm text-ink">
+              <span className="mr-2 font-semibold text-danger">Erro</span>{erro}
+            </p>
+          )}
+          {!erro && (!reports || !config) && <Carregando />}
+          {!erro && reports && config && (
+            <Dashboard config={config} reports={doBu} hoje={agora} onConfigChange={mudarConfig} onSelectSlice={abrirFatia} onEditar={w => setEditor({ widget: w })} />
+          )}
+        </div>
+        {!erro && reports && (
+          <div className="xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)] xl:overflow-auto">
+            <Resumo reports={doBu} hoje={agora} onAbrir={(titulo, lista) => setDetalhe({ titulo: `${titulo} · ${rotuloBu}`, reports: lista })} />
+          </div>
+        )}
+      </main>
       <WidgetEditor
         open={editor !== null} widget={editor?.widget ?? null}
         etapasDisponiveis={etapas} responsaveisDisponiveis={pessoas}
@@ -162,6 +174,6 @@ export default function App({ dataSource, hoje }: Props) {
           </div>
         </Modal>
       )}
-    </main>
+    </div>
   )
 }

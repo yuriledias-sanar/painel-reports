@@ -8,13 +8,24 @@ const ETAPAS_POR_BU: Record<BUFilter, string[]> = {
   Pós: ['Em análise', 'Aguardando Comunicação', 'Aguardando Coordenador', 'Aguardando regravação', 'Slides', 'Edição'],
   Fellow: ['Pedagógico', 'Edição'],
   Cetrus: ['Edição'],
-  Todas: [],
+  // "Todas" mostra a mesma coleção de etapas de todas as BUs, das mais urgentes às menos.
+  Todas: ['Em análise', 'Aguardando Comunicação', 'Aguardando Coordenador', 'Aguardando regravação', 'Slides', 'Edição', 'Pedagógico', 'Em investigação'],
 }
 
 function slaPadraoDaEtapa(etapa: string): number {
   if (etapa === 'Slides') return 7
   if (etapa === 'Pedagógico') return 0
   return 15
+}
+
+const POR_LINHA = 3
+
+/** Posição do cartão `i` de `n` na grade de 12 colunas: 3 por linha, e a última linha se estica para não deixar buraco. */
+function posicaoDaEtapa(i: number, n: number) {
+  const linha = Math.floor(i / POR_LINHA)
+  const naLinha = Math.min(POR_LINHA, n - linha * POR_LINHA)
+  const w = 12 / naLinha
+  return { x: (i % POR_LINHA) * w, y: 4 + linha * 4, w, h: 4 }
 }
 
 export function defaultConfig(bu: BUFilter): BUConfig {
@@ -28,11 +39,12 @@ export function defaultConfig(bu: BUFilter): BUConfig {
       agruparPor: 'etapa', empilharPor: 'categoria', slaDias: 15, layout: { x: 6, y: 0, w: 6, h: 4 },
     },
   ]
-  ETAPAS_POR_BU[bu].forEach((etapa, i) => {
+  const etapas = ETAPAS_POR_BU[bu]
+  etapas.forEach((etapa, i) => {
     widgets.push({
       id: `etapa-${slug(etapa)}`, titulo: etapa, filtros: { etapas: [etapa] },
       agruparPor: 'categoria', slaDias: slaPadraoDaEtapa(etapa),
-      layout: { x: (i % 3) * 4, y: 4 + Math.floor(i / 3) * 4, w: 4, h: 4 },
+      layout: posicaoDaEtapa(i, etapas.length),
     })
   })
   return { versao: 1, widgets }
