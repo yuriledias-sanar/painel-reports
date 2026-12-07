@@ -30,7 +30,9 @@ test('só reports abertos (nenhum Concluído)', () => {
   expect(snap.reports.filter(r => r.etapa === 'Concluído')).toEqual([])
 })
 
-test('Sanarflix tem as etapas abertas esperadas no board', () => {
-  const etapas = new Set(snap.reports.filter(r => r.bu === 'Sanarflix').map(r => r.etapa))
-  for (const e of ['Slides', 'Edição', 'Pedagógico', 'Em investigação', 'Backlog']) expect(etapas).toContain(e)
+// Com dados vivos do monday o conteúdo muda a toda hora (um backlog zerado é normal), então aqui só se confere a forma.
+test('Sanarflix tem reports e toda etapa tem nome', () => {
+  const doBu = snap.reports.filter(r => r.bu === 'Sanarflix')
+  expect(doBu.length).toBeGreaterThan(0)
+  for (const r of doBu) expect(r.etapa.trim()).not.toBe('')
 })
