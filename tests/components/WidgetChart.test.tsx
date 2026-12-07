@@ -15,9 +15,10 @@ function textosDoSvg(container: HTMLElement): string[] {
 test('gráfico empilhado mostra o total no topo de cada barra, uma vez só', async () => {
   const { container } = render(<WidgetChart grupos={pilha} agruparPor="etapa" empilharPor="categoria" titulo="Fora do SLA" />)
   // o Recharts só desenha os rótulos ao fim da animação; 11 e 6 não colidem com os ticks do eixo (0,3,6,9,12 → 6 e 3 sim)
-  await waitFor(() => expect(textosDoSvg(container)).toContain('11'), { timeout: 4000 })
-  const rotulos = [...container.querySelectorAll('svg text')].filter(t => t.getAttribute('text-anchor') === 'middle' && t.getAttribute('font-size') === '12')
-  expect(rotulos.map(t => t.textContent).sort()).toEqual(['11', '3', '6'])
+  const totais = () => [...container.querySelectorAll('svg text')]
+    .filter(t => t.getAttribute('text-anchor') === 'middle' && t.getAttribute('font-size') === '13')
+    .map(t => t.textContent).sort()
+  await waitFor(() => expect(totais()).toEqual(['11', '3', '6']), { timeout: 4000 })
 })
 
 test('legenda aparece com 2 ou mais séries, na ordem fixa da paleta', () => {

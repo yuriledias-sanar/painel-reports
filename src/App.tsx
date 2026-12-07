@@ -86,8 +86,8 @@ export default function App({ dataSource, hoje }: Props) {
     <main className="mx-auto min-h-screen max-w-[1400px] p-6">
       <header className="mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Report de Plataforma · {bu === 'Todas' ? 'Todas as BUs' : bu}</p>
-          <h1 className="text-3xl font-semibold text-ink">Painel de reports</h1>
+          <p className="text-[13px] font-medium text-muted">Report de Plataforma · {bu === 'Todas' ? 'Todas as BUs' : bu}</p>
+          <h1 className="text-3xl font-semibold tracking-tight text-ink">Painel de reports</h1>
           {geradoEm && <p className="mt-1 text-xs text-muted">Dados de {formatarData(geradoEm)}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">

@@ -27,7 +27,7 @@ function TickX({ x, y, payload, girar }: { x?: number; y?: number; payload?: { v
   const py = Number(y) + 12
   return (
     <text
-      x={px} y={py} fill="var(--text-secondary)" fontSize={11}
+      x={px} y={py} fill="var(--text-secondary)" fontSize={12}
       textAnchor={girar ? 'end' : 'middle'} transform={girar ? `rotate(-35 ${px} ${py})` : undefined}
     >
       {encurtar(String(payload?.value ?? ''), girar ? 16 : 16)}
@@ -64,7 +64,7 @@ export function WidgetChart({ grupos, agruparPor, empilharPor, titulo, onSelect 
           <BarChart data={linhas} margin={{ top: 18, right: 8, bottom: 0, left: girar ? 22 : -18 }} barCategoryGap="30%">
             <CartesianGrid vertical={false} stroke="var(--line)" strokeWidth={1} />
             <XAxis dataKey="chave" tickLine={false} axisLine={{ stroke: 'var(--line)' }} interval={0} height={girar ? 68 : 30} tick={<TickX girar={girar} />} />
-            <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} />
+            <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
             <Tooltip
               cursor={{ fill: 'var(--line)', opacity: 0.45 }}
               content={({ active, payload }) => {
@@ -98,7 +98,7 @@ export function WidgetChart({ grupos, agruparPor, empilharPor, titulo, onSelect 
                       const linha = linhas[Number(p.index)]
                       if (!linha || topoDaPilha(linha) !== k) return null
                       return (
-                        <text x={Number(p.x) + Number(p.width) / 2} y={Number(p.y) - 6} textAnchor="middle" fill="var(--text-primary)" fontSize={12}>
+                        <text x={Number(p.x) + Number(p.width) / 2} y={Number(p.y) - 6} textAnchor="middle" fill="var(--text-primary)" fontSize={13}>
                           {linha.total}
                         </text>
                       )
@@ -111,7 +111,7 @@ export function WidgetChart({ grupos, agruparPor, empilharPor, titulo, onSelect 
                 {linhas.map(l => (
                   <Cell key={l.chave} fill={agruparPor === 'categoria' ? corDaCategoria(l.chave) : 'var(--series-neutral)'} />
                 ))}
-                <LabelList dataKey="total" position="top" fill="var(--text-primary)" fontSize={12} />
+                <LabelList dataKey="total" position="top" fill="var(--text-primary)" fontSize={13} />
               </Bar>
             )}
           </BarChart>

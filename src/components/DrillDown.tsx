@@ -33,7 +33,7 @@ export function DrillDown({ reports, hoje, titulo, onClose }: Props) {
         <p className="py-6 text-center text-sm text-muted">Nenhuma aula nesse critério.</p>
       ) : (
         <table className="w-full text-left text-sm">
-          <thead className="text-xs uppercase text-muted">
+          <thead className="text-[13px] font-medium text-muted">
             <tr>
               <th className="py-1 pr-3">Título</th><th className="pr-3">Curso</th><th className="pr-3">Responsável</th>
               <th className="pr-3">Data</th><th className="pr-3">Dias</th><th><span className="sr-only">Link</span></th>

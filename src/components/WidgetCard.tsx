@@ -83,10 +83,10 @@ export function WidgetCard({ widget, reports, hoje, onChange, onSelectSlice, onE
       <header className="flex items-start justify-between gap-3">
         <div className="widget-drag-handle min-w-0 cursor-grab">
           <h2 className="truncate text-lg font-semibold text-ink" title={widget.titulo}>{widget.titulo}</h2>
-          <p className="text-xs text-accent">{descreverFiltros(widget)}</p>
+          <p className="text-[13px] leading-snug text-muted">{descreverFiltros(widget)}</p>
         </div>
         <div className="flex shrink-0 items-start gap-3">
-          <label className="flex flex-col text-[11px] text-muted">
+          <label className="flex flex-col text-xs text-muted">
             Há mais de (dias)
             <input
               type="text" inputMode="numeric" value={texto} aria-label="Há mais de (dias)"
@@ -97,7 +97,7 @@ export function WidgetCard({ widget, reports, hoje, onChange, onSelectSlice, onE
           </label>
           <div className="text-right">
             <strong data-testid="contagem" className="block text-4xl font-semibold leading-none text-accent">{filtrados.length}</strong>
-            <span className="text-[11px] text-muted">{filtrados.length === 1 ? 'aula' : 'aulas'}</span>
+            <span className="text-xs text-muted">{filtrados.length === 1 ? 'aula' : 'aulas'}</span>
           </div>
           {acoes.length > 0 && <MenuDoCartao titulo={widget.titulo} acoes={acoes} />}
         </div>
@@ -107,7 +107,7 @@ export function WidgetCard({ widget, reports, hoje, onChange, onSelectSlice, onE
       ) : (
         <WidgetChart grupos={grupos} agruparPor={widget.agruparPor} empilharPor={widget.empilharPor} titulo={widget.titulo} onSelect={onSelectSlice} />
       )}
-      <footer className="mt-2 text-[11px] text-muted">Clique em uma coluna para ver as aulas.</footer>
+      <footer className="mt-2 text-xs text-muted">Clique em uma coluna para ver as aulas.</footer>
     </section>
   )
 }
