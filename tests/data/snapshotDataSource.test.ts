@@ -77,3 +77,10 @@ test('loadReports falha com mensagem clara se o arquivo não carrega', async () 
   const ds = new SnapshotDataSource({ storage: memoria(), fetchFn, url: '/x.json' })
   await expect(ds.loadReports()).rejects.toThrow(/dados/i)
 })
+
+test('loadReports pede a revalidação ao servidor (sem usar cópia velha do cache do navegador)', async () => {
+  const fetchFn = vi.fn(async () => new Response(JSON.stringify({ geradoEm: '2026-12-07T10:00:00Z', fonte: 'teste', reports: [] })))
+  const ds = new SnapshotDataSource({ storage: memoria(), fetchFn: fetchFn as unknown as typeof fetch, url: '/x.json' })
+  await ds.loadReports()
+  expect(fetchFn).toHaveBeenCalledWith('/x.json', { cache: 'no-cache' })
+})

@@ -53,11 +53,17 @@ function Carregando() {
 export default function App({ dataSource, hoje }: Props) {
   const [padrao] = useState(() => new SnapshotDataSource())
   const ds = dataSource ?? padrao
-  const agora = useMemo(() => hoje ?? new Date(), [hoje])
+  const [agoraAuto, setAgoraAuto] = useState(() => new Date())
+  const agora = hoje ?? agoraAuto
 
   const [bu, setBu] = useState<BUFilter>('Sanarflix')
   const [reports, setReports] = useState<Report[] | null>(null)
   const [geradoEm, setGeradoEm] = useState<string | null>(null)
+  const [atualizando, setAtualizando] = useState(false)
+  const [aviso, setAviso] = useState<{ tom: 'ok' | 'igual' | 'erro'; texto: string } | null>(null)
+  const geradoEmRef = useRef<string | null>(null)
+  const ultimaChecagem = useRef(Date.now())
+  const emAndamento = useRef(false)
   const [erro, setErro] = useState<string | null>(null)
   const [configs, setConfigs] = useState<Partial<Record<BUFilter, BUConfig>>>({})
   const [editor, setEditor] = useState<{ widget: Widget | null } | null>(null)
@@ -68,11 +74,53 @@ export default function App({ dataSource, hoje }: Props) {
   useEffect(() => {
     let vivo = true
     ds.loadReports().then(
-      r => { if (vivo) { setReports(r.reports); setGeradoEm(r.geradoEm) } },
+      r => { if (vivo) { setReports(r.reports); setGeradoEm(r.geradoEm); geradoEmRef.current = r.geradoEm; ultimaChecagem.current = Date.now() } },
       e => { if (vivo) setErro(e instanceof Error ? e.message : 'Não foi possível carregar os dados.') },
     )
     return () => { vivo = false }
   }, [ds])
+
+  /**
+   * Relê os dados publicados. `manual` (clique no botão) mostra o resultado; a automática (volta à aba, a cada 10 min)
+   * só avisa quando algo mudou. Se falhar, os dados que já estão na tela ficam.
+   */
+  const atualizar = useCallback(async (manual: boolean) => {
+    if (emAndamento.current) return
+    emAndamento.current = true
+    if (manual) { setAtualizando(true); setAviso(null) }
+    try {
+      const r = await ds.loadReports()
+      ultimaChecagem.current = Date.now()
+      if (r.geradoEm === geradoEmRef.current) {
+        if (manual) setAviso({ tom: 'igual', texto: 'Já está com os dados mais recentes.' })
+      } else {
+        geradoEmRef.current = r.geradoEm
+        setReports(r.reports); setGeradoEm(r.geradoEm); setAgoraAuto(new Date())
+        setAviso({ tom: 'ok', texto: 'Dados atualizados.' })
+      }
+    } catch {
+      if (manual) setAviso({ tom: 'erro', texto: 'Não foi possível atualizar agora. Mantive os dados anteriores.' })
+    } finally {
+      emAndamento.current = false
+      if (manual) setAtualizando(false)
+    }
+  }, [ds])
+
+  useEffect(() => {
+    if (!aviso) return
+    const t = setTimeout(() => setAviso(null), 5000)
+    return () => clearTimeout(t)
+  }, [aviso])
+
+  // Atualização automática: ao voltar para a aba (se passaram 5 min) e a cada 10 min com a aba à vista.
+  useEffect(() => {
+    const aoVoltar = () => {
+      if (document.visibilityState === 'visible' && Date.now() - ultimaChecagem.current > 5 * 60_000) void atualizar(false)
+    }
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') void atualizar(false) }, 10 * 60_000)
+    document.addEventListener('visibilitychange', aoVoltar)
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', aoVoltar) }
+  }, [atualizar])
 
   useEffect(() => {
     if (configs[bu]) return
@@ -139,7 +187,19 @@ export default function App({ dataSource, hoje }: Props) {
       <main className="mx-auto grid max-w-[1920px] items-start gap-5 px-4 pb-12 pt-4 sm:px-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-[13px] text-muted">
-            <p>{geradoEm ? <span className="tabular">Dados de {formatarData(geradoEm)}</span> : 'Dados do board do monday'}</p>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {geradoEm ? <span className="tabular">Dados de {formatarData(geradoEm)}</span> : <span>Dados do board do monday</span>}
+              <button
+                type="button" className={cn(botao, '!min-h-8 !gap-1.5 !px-3 text-[13px]')}
+                disabled={!reports || atualizando} onClick={() => void atualizar(true)}
+              >
+                <svg aria-hidden width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={atualizando ? 'animate-spin' : ''}>
+                  <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9" /><path d="M13.5 2.5v3h-3" />
+                </svg>
+                {atualizando ? 'Atualizando…' : 'Atualizar dados'}
+              </button>
+              <span role="status" aria-live="polite" className={cn(aviso?.tom === 'erro' ? 'text-danger' : aviso?.tom === 'ok' ? 'text-accent' : 'text-muted')}>{aviso?.texto}</span>
+            </p>
             <p>Clique em uma coluna para ver as aulas. Arraste um cartão pelo título para mover.</p>
           </div>
           {erro && (
