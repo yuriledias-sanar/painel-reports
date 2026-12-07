@@ -3,6 +3,9 @@ name: Publicar no GitHub Pages
 on:
   push:
     branches: [main]
+  schedule:
+    # Dias úteis, de hora em hora, das 08h07 às 20h07 em Brasília (o cron é em UTC).
+    - cron: '7 11-23 * * 1-5'
   workflow_dispatch:
 
 permissions:
@@ -17,6 +20,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      MONDAY_API_TOKEN: ${{ secrets.MONDAY_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,6 +29,21 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+
+      # Dados vivos: busca o board no monday antes do build. Nada é commitado; o arquivo só existe nesta publicação.
+      # Em execução agendada, falha do sync (ou dados suspeitos) derruba o job e o site segue com a publicação anterior.
+      # Em push de código, a falha é só um aviso e vale o arquivo do repositório.
+      - name: Atualizar dados do monday
+        if: env.MONDAY_API_TOKEN != ''
+        continue-on-error: ${{ github.event_name != 'schedule' }}
+        run: |
+          npm run sync
+          npx tsx scripts/conferir-sync.ts || { git checkout -- public/data/reports.json; exit 1; }
+      - name: Sem token do monday
+        if: env.MONDAY_API_TOKEN == ''
+        run: |
+          echo "::warning::Secret MONDAY_API_TOKEN não configurado - publicando os dados que estão no repositório."
+
       - run: npm test
       - run: npm run build
         env:
