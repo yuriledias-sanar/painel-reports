@@ -171,3 +171,75 @@ describe('edição do painel', () => {
     expect(within(dialogo).queryByText('Aula de slides')).not.toBeInTheDocument()
   })
 })
+
+describe('atualizar dados', () => {
+  const unico = (etapa: string) => [mkReport({ bu: 'Sanarflix', etapa, dataReport: '2026-11-01' })]
+  const contagem = (nome: string) => within(screen.getByRole('region', { name: nome })).getByTestId('contagem')
+
+  test('o botão relê os dados e a tela passa a mostrar a versão nova', async () => {
+    const user = userEvent.setup()
+    const loadReports = vi.fn()
+      .mockResolvedValueOnce({ reports: unico('Backlog'), geradoEm: '2026-12-06T21:23:00Z' })
+      .mockResolvedValueOnce({ reports: [...unico('Backlog'), ...unico('Backlog')], geradoEm: '2026-12-07T17:47:00Z' })
+    const { ds } = fakeDs([], { loadReports })
+    render(<App dataSource={ds} hoje={HOJE} />)
+    await screen.findByRole('region', { name: 'Backlog pendente' })
+    expect(contagem('Backlog pendente')).toHaveTextContent('1')
+    expect(screen.getByText(/Dados de 06\/12\/2026/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Atualizar dados' }))
+    expect(await screen.findByText('Dados atualizados.')).toBeInTheDocument()
+    expect(contagem('Backlog pendente')).toHaveTextContent('2')
+    expect(screen.getByText(/Dados de 07\/12\/2026/)).toBeInTheDocument()
+    expect(loadReports).toHaveBeenCalledTimes(2)
+  })
+
+  test('sem novidade, avisa que já está atualizado e não mexe na tela', async () => {
+    const user = userEvent.setup()
+    const loadReports = vi.fn().mockResolvedValue({ reports: unico('Backlog'), geradoEm: '2026-12-06T21:23:00Z' })
+    const { ds } = fakeDs([], { loadReports })
+    render(<App dataSource={ds} hoje={HOJE} />)
+    await screen.findByRole('region', { name: 'Backlog pendente' })
+    await user.click(screen.getByRole('button', { name: 'Atualizar dados' }))
+    expect(await screen.findByText('Já está com os dados mais recentes.')).toBeInTheDocument()
+    expect(contagem('Backlog pendente')).toHaveTextContent('1')
+  })
+
+  test('se falhar, mantém os dados que já estavam na tela e avisa', async () => {
+    const user = userEvent.setup()
+    const loadReports = vi.fn()
+      .mockResolvedValueOnce({ reports: unico('Backlog'), geradoEm: '2026-12-06T21:23:00Z' })
+      .mockRejectedValueOnce(new Error('rede'))
+    const { ds } = fakeDs([], { loadReports })
+    render(<App dataSource={ds} hoje={HOJE} />)
+    await screen.findByRole('region', { name: 'Backlog pendente' })
+    await user.click(screen.getByRole('button', { name: 'Atualizar dados' }))
+    expect(await screen.findByText(/Não foi possível atualizar agora/)).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument() // o erro de carga inicial não aparece
+    expect(contagem('Backlog pendente')).toHaveTextContent('1')
+    expect(screen.getByRole('button', { name: 'Atualizar dados' })).toBeEnabled()
+  })
+
+  test('ao voltar para a aba depois de mais de 5 min, atualiza sozinho', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      const loadReports = vi.fn()
+        .mockResolvedValueOnce({ reports: unico('Backlog'), geradoEm: '2026-12-06T21:23:00Z' })
+        .mockResolvedValueOnce({ reports: [...unico('Backlog'), ...unico('Backlog')], geradoEm: '2026-12-07T17:47:00Z' })
+      const { ds } = fakeDs([], { loadReports })
+      render(<App dataSource={ds} hoje={HOJE} />)
+      await screen.findByRole('region', { name: 'Backlog pendente' })
+
+      vi.setSystemTime(Date.now() + 2 * 60_000) // volta cedo: não relê
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(loadReports).toHaveBeenCalledTimes(1)
+
+      vi.setSystemTime(Date.now() + 6 * 60_000) // passou de 5 min: relê
+      document.dispatchEvent(new Event('visibilitychange'))
+      await waitFor(() => expect(contagem('Backlog pendente')).toHaveTextContent('2'))
+      expect(loadReports).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

@@ -57,7 +57,8 @@ export class SnapshotDataSource implements DataSource {
   }
 
   async loadReports(): Promise<ReportsResult> {
-    const res = await this.fetchFn(this.url)
+    // 'no-cache': o navegador pergunta ao servidor se mudou (304 se não), em vez de usar a cópia de até 10 min do GitHub Pages.
+    const res = await this.fetchFn(this.url, { cache: 'no-cache' })
     if (!res.ok) throw new Error(`Não foi possível carregar os dados (${res.status}).`)
     const snap = (await res.json()) as Snapshot
     return { reports: snap.reports, geradoEm: snap.geradoEm }
