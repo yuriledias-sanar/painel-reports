@@ -36,15 +36,21 @@ Idade = hoje − "Data do Report", em dias corridos. O gráfico conta reports co
 
 ## Atualizar os dados
 
-Na v1 os dados vêm de `public/data/reports.json`, um retrato dos reports **em aberto** (Concluídos não entram). O arquivo não se atualiza sozinho.
+Os dados vêm de `public/data/reports.json`, um retrato dos reports **em aberto** (Concluídos não entram).
 
-Para atualizar com a API do monday:
+**Automático.** O workflow de publicação (`.github/workflows/pages.yml`) busca o board no monday antes de cada build e publica o resultado, de hora em hora nos dias úteis (08h07 às 20h07, horário de Brasília). Nada é commitado: o arquivo do repositório é só o ponto de partida.
+
+Para ligar, crie o secret **`MONDAY_API_TOKEN`** (token pessoal da API: monday > perfil > Desenvolvedores) em *Settings > Secrets and variables > Actions*. Sem o secret, o workflow publica o arquivo do repositório e avisa.
+
+Proteções: o `scripts/conferir-sync.ts` reprova um sync que traga 0 reports ou menos da metade do que está no repositório, e os testes (`tests/data/snapshotFile.test.ts`) rodam sobre o arquivo novo, incluindo a checagem de dados pessoais. Se algo reprovar numa execução agendada, nada é publicado e o site segue com a versão anterior (o GitHub avisa a falha). Para atualizar na hora, use *Actions > Publicar no GitHub Pages > Run workflow*.
+
+**Manual.**
 
 ```bash
 MONDAY_API_TOKEN=seu_token npm run sync
 ```
 
-O script (`scripts/sync-monday.ts`) pagina o board, descarta dados pessoais e regrava o arquivo. **Ele ainda não foi testado contra a API real** (não havia token). Rode uma vez e confira os totais com o board antes de confiar.
+O script (`scripts/sync-monday.ts`) pagina o board, descarta dados pessoais e regrava o arquivo. **Ele ainda não foi testado contra a API real** (não havia token): na primeira execução, confira os totais com o board.
 
 `npm run snapshot` gera o mesmo arquivo a partir de um JSON exportado pelo conector do monday (`scripts/build-snapshot.ts`).
 
@@ -63,7 +69,7 @@ O projeto usa Vite + React + TypeScript + Tailwind, compatível com o Lovable. S
 ## Limitações da v1
 
 - O layout fica **no navegador** de cada pessoa (`localStorage`); não é compartilhado.
-- Os dados são um arquivo estático e não se atualizam sozinhos.
+- Os dados só se atualizam sozinhos com o secret `MONDAY_API_TOKEN` configurado, e a página não recarrega sozinha: é preciso abrir ou atualizar a aba.
 - O `sync-monday` não foi testado com a API real.
 - Reports concluídos não entram (sem SLA médio ou taxa de procedência).
 - Sem login nem permissões.
