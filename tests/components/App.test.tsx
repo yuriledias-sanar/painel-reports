@@ -243,3 +243,61 @@ describe('atualizar dados', () => {
     }
   })
 })
+
+describe('atualizar direto do monday', () => {
+  const um = (etapa: string, n = 1) => Array.from({ length: n }, () => mkReport({ bu: 'Sanarflix', etapa, dataReport: '2026-11-01' }))
+  const contagem = (nome: string) => within(screen.getByRole('region', { name: nome })).getByTestId('contagem')
+  const PUBLICADO = '2026-12-07T10:00:00.000Z'
+  const AO_VIVO = '2026-12-07T17:59:00.000Z'
+
+  test('o clique consulta o monday ao vivo e mostra os dados novos', async () => {
+    const user = userEvent.setup()
+    const loadReportsAoVivo = vi.fn().mockResolvedValue({ reports: um('Backlog', 3), geradoEm: AO_VIVO })
+    const loadReports = vi.fn().mockResolvedValue({ reports: um('Backlog', 1), geradoEm: PUBLICADO })
+    const { ds } = fakeDs([], { loadReports, loadReportsAoVivo })
+    render(<App dataSource={ds} hoje={HOJE} />)
+    await screen.findByRole('region', { name: 'Backlog pendente' })
+    expect(contagem('Backlog pendente')).toHaveTextContent('1')
+
+    await user.click(screen.getByRole('button', { name: 'Atualizar dados' }))
+    expect(await screen.findByText('Dados atualizados direto do monday.')).toBeInTheDocument()
+    expect(contagem('Backlog pendente')).toHaveTextContent('3')
+    expect(loadReportsAoVivo).toHaveBeenCalledTimes(1)
+    expect(loadReports).toHaveBeenCalledTimes(1) // só a carga inicial
+  })
+
+  test('se o monday ao vivo falhar, cai para o arquivo publicado e avisa', async () => {
+    const user = userEvent.setup()
+    const loadReportsAoVivo = vi.fn().mockRejectedValue(new Error('503'))
+    const loadReports = vi.fn()
+      .mockResolvedValueOnce({ reports: um('Backlog', 1), geradoEm: '2026-12-06T21:23:00.000Z' })
+      .mockResolvedValueOnce({ reports: um('Backlog', 2), geradoEm: PUBLICADO })
+    const { ds } = fakeDs([], { loadReports, loadReportsAoVivo })
+    render(<App dataSource={ds} hoje={HOJE} />)
+    await screen.findByRole('region', { name: 'Backlog pendente' })
+    await user.click(screen.getByRole('button', { name: 'Atualizar dados' }))
+    expect(await screen.findByText(/Não consegui consultar o monday agora. Mostrei os dados da última publicação/)).toBeInTheDocument()
+    expect(contagem('Backlog pendente')).toHaveTextContent('2')
+  })
+
+  test('dados publicados mais antigos que os da tela nunca os substituem', async () => {
+    const user = userEvent.setup()
+    const loadReportsAoVivo = vi.fn().mockResolvedValue({ reports: um('Backlog', 3), geradoEm: AO_VIVO })
+    const loadReports = vi.fn().mockResolvedValue({ reports: um('Backlog', 1), geradoEm: PUBLICADO })
+    const { ds } = fakeDs([], { loadReports, loadReportsAoVivo })
+    render(<App dataSource={ds} hoje={HOJE} />)
+    await screen.findByRole('region', { name: 'Backlog pendente' })
+    await user.click(screen.getByRole('button', { name: 'Atualizar dados' }))
+    await screen.findByText('Dados atualizados direto do monday.')
+    // atualização automática ao voltar para a aba, 6 min depois: relê o publicado (mais antigo) e não troca nada
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(Date.now() + 6 * 60_000)
+      document.dispatchEvent(new Event('visibilitychange'))
+      await waitFor(() => expect(loadReports).toHaveBeenCalledTimes(2))
+      expect(contagem('Backlog pendente')).toHaveTextContent('3')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

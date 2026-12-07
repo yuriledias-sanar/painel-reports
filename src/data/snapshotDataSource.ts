@@ -4,8 +4,13 @@ import type { DataSource, ReportsResult, Snapshot } from './dataSource'
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
+/** Função pública `reports` do Supabase (projeto painel-reports): consulta o monday na hora. Ver supabase/functions/reports. */
+export const URL_AO_VIVO = 'https://nosrqclwqtarqorbqzlk.supabase.co/functions/v1/reports'
+
 export interface SnapshotOptions {
   url?: string
+  /** Endereço da consulta ao vivo; '' desliga. */
+  urlAoVivo?: string
   storage?: StorageLike
   fetchFn?: typeof fetch
 }
@@ -47,11 +52,13 @@ function storagePadrao(): StorageLike | undefined {
 
 export class SnapshotDataSource implements DataSource {
   private readonly url: string
+  private readonly urlAoVivo: string
   private readonly storage: StorageLike | undefined
   private readonly fetchFn: typeof fetch
 
   constructor(opts: SnapshotOptions = {}) {
     this.url = opts.url ?? `${import.meta.env.BASE_URL}data/reports.json`
+    this.urlAoVivo = opts.urlAoVivo ?? (import.meta.env.VITE_URL_AO_VIVO as string | undefined) ?? URL_AO_VIVO
     this.storage = opts.storage ?? storagePadrao()
     this.fetchFn = opts.fetchFn ?? ((...a) => globalThis.fetch(...a))
   }
@@ -61,6 +68,16 @@ export class SnapshotDataSource implements DataSource {
     const res = await this.fetchFn(this.url, { cache: 'no-cache' })
     if (!res.ok) throw new Error(`Não foi possível carregar os dados (${res.status}).`)
     const snap = (await res.json()) as Snapshot
+    return { reports: snap.reports, geradoEm: snap.geradoEm }
+  }
+
+  /** Consulta o monday na hora. Lança se a função estiver fora do ar ou sem token: quem chama decide o que fazer. */
+  async loadReportsAoVivo(): Promise<ReportsResult> {
+    if (!this.urlAoVivo) throw new Error('Consulta ao vivo desligada.')
+    const res = await this.fetchFn(this.urlAoVivo, { cache: 'no-store' })
+    if (!res.ok) throw new Error(`Consulta ao vivo falhou (${res.status}).`)
+    const snap = (await res.json()) as Snapshot
+    if (!Array.isArray(snap.reports) || typeof snap.geradoEm !== 'string') throw new Error('Resposta inesperada da consulta ao vivo.')
     return { reports: snap.reports, geradoEm: snap.geradoEm }
   }
 

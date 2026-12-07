@@ -1,7 +1,7 @@
-import type { BU, Report } from '../domain/types'
-import { COL } from './columns'
+import type { BU, Report } from '../domain/types.ts'
+import { COL } from './columns.ts'
 
-export { COL } from './columns'
+export { COL } from './columns.ts'
 
 export interface RawItem {
   id: string

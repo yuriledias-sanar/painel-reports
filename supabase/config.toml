@@ -1,0 +1,5 @@
+project_id = "nosrqclwqtarqorbqzlk"
+
+# Pública de propósito: os dados já são públicos no site; o limite de uso está em handler.ts (cache de 1 min).
+[functions.reports]
+verify_jwt = false
