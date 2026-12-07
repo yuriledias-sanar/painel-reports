@@ -9,6 +9,7 @@ import { SnapshotDataSource } from './data/snapshotDataSource'
 import { adicionarWidget, substituirWidget } from './domain/layout'
 import { reportsDaFatia } from './domain/slice'
 import type { BUConfig, BUFilter, Report, Widget } from './domain/types'
+import { cn } from './lib/utils'
 
 interface Props {
   dataSource?: DataSource
@@ -18,6 +19,34 @@ interface Props {
 function formatarData(iso: string): string {
   const d = new Date(iso)
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })
+}
+
+/** Marca do painel: três colunas, a forma do que ele mostra. */
+function Marca() {
+  return (
+    <svg aria-hidden width="40" height="40" viewBox="0 0 40 40" className="shrink-0">
+      <rect width="40" height="40" rx="10" fill="var(--accent)" />
+      <rect x="9" y="19" width="5.5" height="12" rx="1.5" fill="var(--accent-ink)" opacity="0.7" />
+      <rect x="17.25" y="9" width="5.5" height="22" rx="1.5" fill="var(--accent-ink)" />
+      <rect x="25.5" y="14" width="5.5" height="17" rx="1.5" fill="var(--accent-ink)" opacity="0.7" />
+    </svg>
+  )
+}
+
+/** Esqueleto no formato da grade enquanto os dados chegam. */
+function Carregando() {
+  return (
+    <div role="status" className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <span className="sr-only">Carregando dados…</span>
+      {[0, 1, 2, 3].map(i => (
+        <div key={i} aria-hidden className="card h-72 p-5">
+          <div className="skeleton h-5 w-1/3 rounded-ctl" />
+          <div className="skeleton mt-3 h-3 w-2/3 rounded-ctl" />
+          <div className="skeleton mt-8 h-32 w-full rounded-ctl" />
+        </div>
+      ))}
+    </div>
+  )
 }
 
 export default function App({ dataSource, hoje }: Props) {
@@ -82,22 +111,38 @@ export default function App({ dataSource, hoje }: Props) {
     setEditor(null)
   }
 
+  const rotuloBu = bu === 'Todas' ? 'Todas as BUs' : bu
+
   return (
-    <main className="mx-auto min-h-screen max-w-[1400px] p-6">
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
-        <div>
-          <p className="text-[13px] font-medium text-muted">Report de Plataforma · {bu === 'Todas' ? 'Todas as BUs' : bu}</p>
-          <h1 className="text-3xl font-semibold tracking-tight text-ink">Painel de reports</h1>
-          {geradoEm && <p className="mt-1 text-xs text-muted">Dados de {formatarData(geradoEm)}</p>}
+    <main className="mx-auto min-h-screen max-w-[1400px] px-4 pb-12 pt-6 sm:px-6">
+      <header className="rise-in flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div className="flex items-center gap-3.5">
+          <Marca />
+          <div>
+            <p className="text-[13px] font-medium text-muted">Report de Plataforma · {rotuloBu}</p>
+            <h1 className="text-2xl font-semibold leading-tight text-ink sm:text-[28px]">Painel de reports</h1>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <BuSelector valor={bu} onChange={setBu} />
-          <button type="button" className={botao} disabled={!config} onClick={() => setConfirmandoRestaurar(true)}>Restaurar</button>
-          <button type="button" className={botaoPrimario} disabled={!config} onClick={() => setEditor({ widget: null })}>+ Novo gráfico</button>
+          <div className="flex w-full gap-2 sm:w-auto">
+            <button type="button" className={cn(botao, 'flex-1 sm:flex-none')} disabled={!config} onClick={() => setConfirmandoRestaurar(true)}>Restaurar</button>
+            <button type="button" className={cn(botaoPrimario, 'flex-1 sm:flex-none')} disabled={!config} onClick={() => setEditor({ widget: null })}>
+              <span aria-hidden className="text-base leading-none">+</span> Novo gráfico
+            </button>
+          </div>
         </div>
       </header>
-      {erro && <p role="alert" className="rounded-md border border-line bg-surface p-4 text-sm text-ink">{erro}</p>}
-      {!erro && (!reports || !config) && <p className="text-sm text-muted">Carregando dados…</p>}
+      <div className="mb-4 mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-line pt-3 text-[13px] text-muted">
+        <p>{geradoEm ? <span className="tabular">Dados de {formatarData(geradoEm)}</span> : 'Dados do board do monday'}</p>
+        <p>Clique em uma coluna para ver as aulas. Arraste um cartão pelo título para mover.</p>
+      </div>
+      {erro && (
+        <p role="alert" className="card border-danger/40 p-4 text-sm text-ink">
+          <span className="mr-2 font-semibold text-danger">Erro</span>{erro}
+        </p>
+      )}
+      {!erro && (!reports || !config) && <Carregando />}
       {!erro && reports && config && (
         <Dashboard config={config} reports={doBu} hoje={agora} onConfigChange={mudarConfig} onSelectSlice={abrirFatia} onEditar={w => setEditor({ widget: w })} />
       )}
@@ -110,7 +155,7 @@ export default function App({ dataSource, hoje }: Props) {
       {confirmandoRestaurar && (
         <Modal titulo="Restaurar padrão" onClose={() => setConfirmandoRestaurar(false)} className="max-w-sm">
           <h2 className="mb-2 text-lg font-semibold">Restaurar padrão?</h2>
-          <p className="text-sm text-muted">O layout e os SLAs de {bu === 'Todas' ? 'Todas as BUs' : bu} voltam ao padrão. Gráficos criados por você serão removidos.</p>
+          <p className="text-sm leading-relaxed text-muted">O layout e os SLAs de {rotuloBu} voltam ao padrão. Gráficos criados por você serão removidos.</p>
           <div className="mt-5 flex justify-end gap-2">
             <button type="button" className={botao} onClick={() => setConfirmandoRestaurar(false)}>Cancelar</button>
             <button type="button" className={botaoPrimario} onClick={() => void restaurar()}>Restaurar</button>

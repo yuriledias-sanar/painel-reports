@@ -13,14 +13,34 @@ interface Props {
   onEditar?: (widget: Widget) => void
 }
 
+/** Abaixo disso o grid de 12 colunas espreme os cartões: eles viram uma pilha, na ordem da grade. */
+const LARGURA_MINIMA_DA_GRADE = 900
+
 export function Dashboard({ config, reports, hoje = new Date(), onConfigChange, onSelectSlice, onEditar }: Props) {
   const { width, containerRef, mounted } = useContainerWidth({ initialWidth: 1200 })
   const layout = config.widgets.map(w => ({ i: w.id, ...w.layout, minW: 2, minH: 2 }))
+  const pilha = width > 0 && width < LARGURA_MINIMA_DA_GRADE
   const trocar = (w: Widget) => onConfigChange({ ...config, widgets: config.widgets.map(x => (x.id === w.id ? w : x)) })
+
+  const cartao = (w: Widget) => (
+    <WidgetCard
+      widget={w} reports={reports} hoje={hoje} onChange={trocar}
+      onSelectSlice={(c, p) => onSelectSlice?.(w, c, p)}
+      onEditar={onEditar && (() => onEditar(w))}
+      onDuplicar={() => onConfigChange(duplicarWidget(config, w.id))}
+      onExcluir={() => onConfigChange(excluirWidget(config, w.id))}
+    />
+  )
+  const naOrdemDaGrade = [...config.widgets].sort((a, b) => a.layout.y - b.layout.y || a.layout.x - b.layout.x)
 
   return (
     <div ref={containerRef as RefObject<HTMLDivElement>}>
-      {mounted && (
+      {mounted && pilha && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {naOrdemDaGrade.map(w => <div key={w.id} className={w.empilharPor ? 'h-[460px]' : 'h-[380px]'}>{cartao(w)}</div>)}
+        </div>
+      )}
+      {mounted && !pilha && (
         <ReactGridLayout
           width={width}
           layout={layout}
@@ -32,17 +52,7 @@ export function Dashboard({ config, reports, hoje = new Date(), onConfigChange, 
             if (nova !== config) onConfigChange(nova)
           }}
         >
-          {config.widgets.map(w => (
-            <div key={w.id}>
-              <WidgetCard
-                widget={w} reports={reports} hoje={hoje} onChange={trocar}
-                onSelectSlice={(c, p) => onSelectSlice?.(w, c, p)}
-                onEditar={onEditar && (() => onEditar(w))}
-                onDuplicar={() => onConfigChange(duplicarWidget(config, w.id))}
-                onExcluir={() => onConfigChange(excluirWidget(config, w.id))}
-              />
-            </div>
-          ))}
+          {config.widgets.map(w => <div key={w.id}>{cartao(w)}</div>)}
         </ReactGridLayout>
       )}
     </div>

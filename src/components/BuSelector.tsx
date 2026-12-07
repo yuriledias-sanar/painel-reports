@@ -1,16 +1,16 @@
+import type { CSSProperties } from 'react'
 import type { BUFilter } from '../domain/types'
-import { cn } from '../lib/utils'
 
 export const OPCOES_BU: BUFilter[] = ['Todas', 'Pós', 'Fellow', 'Cetrus', 'Sanarflix']
 
+/** Seletor de BU: opções de mesma largura e um só indicador que desliza até a ativa. */
 export function BuSelector({ valor, onChange }: { valor: BUFilter; onChange: (bu: BUFilter) => void }) {
+  const indice = Math.max(0, OPCOES_BU.indexOf(valor))
   return (
-    <div role="group" aria-label="Filtrar por BU" className="inline-flex rounded-lg border border-line bg-surface p-1">
+    <div role="group" aria-label="Filtrar por BU" className="seg max-w-full" style={{ '--n': OPCOES_BU.length, '--i': indice } as CSSProperties}>
+      <span aria-hidden className="seg-thumb" />
       {OPCOES_BU.map(bu => (
-        <button
-          key={bu} type="button" aria-pressed={bu === valor} onClick={() => onChange(bu)}
-          className={cn('rounded-md px-3 py-1.5 text-sm font-medium', bu === valor ? 'bg-accent text-surface' : 'text-muted hover:text-ink')}
-        >
+        <button key={bu} type="button" aria-pressed={bu === valor} onClick={() => onChange(bu)} className="seg-opt">
           {bu}
         </button>
       ))}

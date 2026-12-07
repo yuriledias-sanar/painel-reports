@@ -18,8 +18,10 @@ const AGRUPAMENTOS: { valor: GroupBy; rotulo: string }[] = [
   { valor: 'curso', rotulo: 'Curso' },
 ]
 
-const LAYOUT_NOVO = { x: 0, y: 0, w: 4, h: 3 }
-const entrada = 'rounded border border-line bg-page px-2 py-1 text-sm text-ink'
+const LAYOUT_NOVO = { x: 0, y: 0, w: 4, h: 4 }
+const entrada = 'field'
+const grupo = 'max-h-36 space-y-0.5 overflow-auto rounded-ctl border border-line-strong bg-surface p-1.5'
+const opcao = 'flex min-h-8 cursor-pointer items-center gap-2.5 rounded-ctl px-2 transition-colors hover:bg-surface-2'
 
 function uniao(a: string[], b: string[]): string[] {
   return [...a, ...b.filter(x => !a.includes(x))]
@@ -68,36 +70,36 @@ function Formulario({ widget, etapasDisponiveis, responsaveisDisponiveis, onSave
 
   return (
     <Modal titulo={widget ? 'Editar gráfico' : 'Novo gráfico'} onClose={onClose}>
-      <h2 className="mb-3 text-lg font-semibold">{widget ? 'Editar gráfico' : 'Novo gráfico'}</h2>
-      <div className="space-y-3">
-        <label className="flex flex-col gap-1 text-sm">
+      <h2 className="mb-4 text-lg font-semibold">{widget ? 'Editar gráfico' : 'Novo gráfico'}</h2>
+      <div className="space-y-4">
+        <label className="flex flex-col gap-1.5 text-sm font-medium">
           Título
-          <input className={entrada} value={titulo} onChange={e => setTitulo(e.target.value)} />
-          {erro.titulo && <span className="text-xs text-red-600">{erro.titulo}</span>}
+          <input className={entrada} value={titulo} aria-invalid={Boolean(erro.titulo)} onChange={e => setTitulo(e.target.value)} />
+          {erro.titulo && <span className="text-[13px] font-normal text-danger">{erro.titulo}</span>}
         </label>
 
         <fieldset className="text-sm">
-          <legend className="mb-1">Etapas</legend>
-          <div className="max-h-32 space-y-1 overflow-auto rounded border border-line p-2">
+          <legend className="mb-1.5 font-medium">Etapas</legend>
+          <div className={grupo}>
             {opcoesEtapas.map(e => (
-              <label key={e} className="flex items-center gap-2">
+              <label key={e} className={opcao}>
                 <input type="checkbox" checked={etapasSel.includes(e)} onChange={() => setEtapasSel(alternar(etapasSel, e))} />
                 {e}
               </label>
             ))}
           </div>
-          <label className="mt-1 flex items-center gap-2 text-xs text-muted">
+          <label className="mt-2 flex items-center gap-2.5 text-[13px] text-muted">
             <input type="checkbox" checked={excluir} onChange={e => setExcluir(e.target.checked)} />
             Excluir as etapas marcadas
           </label>
         </fieldset>
 
         <fieldset className="text-sm">
-          <legend className="mb-1">Responsáveis</legend>
-          <div className="max-h-28 space-y-1 overflow-auto rounded border border-line p-2">
-            {opcoesResp.length === 0 && <span className="text-xs text-muted">Nenhum responsável nos dados desta BU.</span>}
+          <legend className="mb-1.5 font-medium">Responsáveis</legend>
+          <div className={grupo}>
+            {opcoesResp.length === 0 && <span className="px-2 py-1 text-[13px] text-muted">Nenhum responsável nos dados desta BU.</span>}
             {opcoesResp.map(r => (
-              <label key={r} className="flex items-center gap-2">
+              <label key={r} className={opcao}>
                 <input type="checkbox" checked={respSel.includes(r)} onChange={() => setRespSel(alternar(respSel, r))} />
                 {r}
               </label>
@@ -105,28 +107,28 @@ function Formulario({ widget, etapasDisponiveis, responsaveisDisponiveis, onSave
           </div>
         </fieldset>
 
-        <div className="grid grid-cols-3 gap-3 text-sm">
-          <label className="flex flex-col gap-1">
+        <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+          <label className="flex flex-col gap-1.5 font-medium">
             Agrupar por
             <select className={entrada} value={agruparPor} onChange={e => setAgruparPor(e.target.value as GroupBy)}>
               {AGRUPAMENTOS.map(a => <option key={a.valor} value={a.valor}>{a.rotulo}</option>)}
             </select>
           </label>
-          <label className="flex flex-col gap-1">
+          <label className="flex flex-col gap-1.5 font-medium">
             Empilhar por
             <select className={entrada} value={empilharPor} onChange={e => setEmpilharPor(e.target.value as GroupBy | '')}>
               <option value="">Não empilhar</option>
               {AGRUPAMENTOS.map(a => <option key={a.valor} value={a.valor}>{a.rotulo}</option>)}
             </select>
           </label>
-          <label className="flex flex-col gap-1">
+          <label className="flex flex-col gap-1.5 font-medium">
             SLA (dias)
-            <input className={entrada} inputMode="numeric" value={sla} onChange={e => setSla(e.target.value)} />
+            <input className={entrada} inputMode="numeric" value={sla} aria-invalid={Boolean(erro.sla)} onChange={e => setSla(e.target.value)} />
           </label>
         </div>
-        {erro.sla && <p className="text-xs text-red-600">{erro.sla}</p>}
+        {erro.sla && <p className="text-[13px] text-danger">{erro.sla}</p>}
       </div>
-      <div className="mt-5 flex justify-end gap-2">
+      <div className="mt-6 flex justify-end gap-2">
         <button type="button" className={botao} onClick={onClose}>Cancelar</button>
         <button type="button" className={botaoPrimario} onClick={salvar}>Salvar</button>
       </div>
