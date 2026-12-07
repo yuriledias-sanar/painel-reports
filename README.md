@@ -44,13 +44,20 @@ Para ligar, crie o secret **`MONDAY_API_TOKEN`** (token pessoal da API: monday >
 
 Proteções: o `scripts/conferir-sync.ts` reprova um sync que traga 0 reports ou menos da metade do que está no repositório, e os testes (`tests/data/snapshotFile.test.ts`) rodam sobre o arquivo novo, incluindo a checagem de dados pessoais. Se algo reprovar numa execução agendada, nada é publicado e o site segue com a versão anterior (o GitHub avisa a falha). Para atualizar na hora, use *Actions > Publicar no GitHub Pages > Run workflow*.
 
+**Botão "Atualizar dados" (ao vivo).** O botão consulta o monday na hora, por uma função do Supabase (`supabase/functions/reports`, projeto `painel-reports`, URL em `URL_AO_VIVO` no `src/data/snapshotDataSource.ts`). Se a função falhar, o botão cai para o arquivo publicado e avisa na tela. A atualização automática (ao voltar para a aba e a cada 10 min) usa só o arquivo publicado.
+
+- A função é pública (`verify_jwt = false`) e só aceita CORS do site e do `localhost:5173`. Guarda o resultado por 60 s e junta consultas simultâneas, então o monday recebe no máximo 1 chamada por minuto por instância. Se o monday falhar, devolve a cópia anterior.
+- Secret necessário: **`MONDAY_API_TOKEN`**, em *Supabase > Edge Functions > Secrets* (separado do secret do GitHub). Sem ele a função responde 503 e o botão usa o arquivo publicado.
+- Código compartilhado com o sync: `src/data/mondayApi.ts`. Para republicar a função depois de mudar esses arquivos: `supabase functions deploy reports --project-ref nosrqclwqtarqorbqzlk --no-verify-jwt`.
+- Para apontar para outra função, defina `VITE_URL_AO_VIVO` no build; vazio desliga o modo ao vivo.
+
 **Manual.**
 
 ```bash
 MONDAY_API_TOKEN=seu_token npm run sync
 ```
 
-O script (`scripts/sync-monday.ts`) pagina o board, descarta dados pessoais e regrava o arquivo. **Ele ainda não foi testado contra a API real** (não havia token): na primeira execução, confira os totais com o board.
+O script (`scripts/sync-monday.ts`) pagina o board, descarta dados pessoais e regrava o arquivo. Já roda no CI com a API real; na primeira execução, confira os totais com o board.
 
 `npm run snapshot` gera o mesmo arquivo a partir de um JSON exportado pelo conector do monday (`scripts/build-snapshot.ts`).
 

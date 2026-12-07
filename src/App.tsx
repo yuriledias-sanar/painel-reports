@@ -5,7 +5,7 @@ import { DrillDown } from './components/DrillDown'
 import { Resumo } from './components/Resumo'
 import { botao, botaoPrimario, Modal } from './components/ui/modal'
 import { WidgetEditor } from './components/WidgetEditor'
-import type { DataSource } from './data/dataSource'
+import type { DataSource, ReportsResult } from './data/dataSource'
 import { SnapshotDataSource } from './data/snapshotDataSource'
 import { adicionarWidget, substituirWidget } from './domain/layout'
 import { reportsDaFatia } from './domain/slice'
@@ -81,22 +81,33 @@ export default function App({ dataSource, hoje }: Props) {
   }, [ds])
 
   /**
-   * Relê os dados publicados. `manual` (clique no botão) mostra o resultado; a automática (volta à aba, a cada 10 min)
-   * só avisa quando algo mudou. Se falhar, os dados que já estão na tela ficam.
+   * Atualiza os dados. No clique (`manual`) tenta o monday ao vivo; se isso falhar, cai para o arquivo publicado e avisa.
+   * A automática (volta à aba, a cada 10 min) só relê o arquivo publicado e só avisa quando algo mudou.
+   * Dados mais antigos que os da tela nunca os substituem. Se tudo falhar, ficam os que já estão na tela.
    */
   const atualizar = useCallback(async (manual: boolean) => {
     if (emAndamento.current) return
     emAndamento.current = true
     if (manual) { setAtualizando(true); setAviso(null) }
     try {
-      const r = await ds.loadReports()
+      let r: ReportsResult | null = null
+      let foiAoVivo = false
+      let caiuNoPublicado = false
+      if (manual && ds.loadReportsAoVivo) {
+        try { r = await ds.loadReportsAoVivo(); foiAoVivo = true } catch { caiuNoPublicado = true }
+      }
+      r ??= await ds.loadReports()
       ultimaChecagem.current = Date.now()
-      if (r.geradoEm === geradoEmRef.current) {
-        if (manual) setAviso({ tom: 'igual', texto: 'Já está com os dados mais recentes.' })
+      if (geradoEmRef.current && r.geradoEm <= geradoEmRef.current) {
+        if (manual) setAviso(caiuNoPublicado
+          ? { tom: 'erro', texto: 'Não consegui consultar o monday agora. A tela já tem os dados mais recentes que existem.' }
+          : { tom: 'igual', texto: 'Já está com os dados mais recentes.' })
       } else {
         geradoEmRef.current = r.geradoEm
         setReports(r.reports); setGeradoEm(r.geradoEm); setAgoraAuto(new Date())
-        setAviso({ tom: 'ok', texto: 'Dados atualizados.' })
+        setAviso(caiuNoPublicado
+          ? { tom: 'erro', texto: 'Não consegui consultar o monday agora. Mostrei os dados da última publicação.' }
+          : { tom: 'ok', texto: foiAoVivo ? 'Dados atualizados direto do monday.' : 'Dados atualizados.' })
       }
     } catch {
       if (manual) setAviso({ tom: 'erro', texto: 'Não foi possível atualizar agora. Mantive os dados anteriores.' })

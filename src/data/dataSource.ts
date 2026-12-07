@@ -8,6 +8,8 @@ export interface ReportsResult {
 
 export interface DataSource {
   loadReports(): Promise<ReportsResult>
+  /** Consulta o monday na hora (função no Supabase). Opcional: sem ela, o botão de atualizar relê só o arquivo publicado. */
+  loadReportsAoVivo?(): Promise<ReportsResult>
   /** Nunca lança: devolve a config padrão se não houver nada salvo ou o salvo for inválido. */
   loadConfig(bu: BUFilter): Promise<BUConfig>
   saveConfig(bu: BUFilter, config: BUConfig): Promise<void>

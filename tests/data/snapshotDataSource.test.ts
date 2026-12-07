@@ -84,3 +84,30 @@ test('loadReports pede a revalidação ao servidor (sem usar cópia velha do cac
   await ds.loadReports()
   expect(fetchFn).toHaveBeenCalledWith('/x.json', { cache: 'no-cache' })
 })
+
+describe('loadReportsAoVivo', () => {
+  const resposta = (corpo: unknown, status = 200) => vi.fn(async () => new Response(JSON.stringify(corpo), { status }))
+  const montar = (fetchFn: ReturnType<typeof resposta>, urlAoVivo = 'https://f.test/reports') =>
+    new SnapshotDataSource({ storage: memoria(), fetchFn: fetchFn as unknown as typeof fetch, urlAoVivo })
+
+  test('chama a função sem cache e devolve os reports', async () => {
+    const fetchFn = resposta({ geradoEm: '2026-12-07T17:59:00.000Z', fonte: 'API monday (ao vivo)', reports: [{ id: '1' }] })
+    const r = await montar(fetchFn).loadReportsAoVivo()
+    expect(fetchFn).toHaveBeenCalledWith('https://f.test/reports', { cache: 'no-store' })
+    expect(r).toEqual({ reports: [{ id: '1' }], geradoEm: '2026-12-07T17:59:00.000Z' })
+  })
+
+  test.each([
+    ['status de erro', () => resposta({ erro: 'x' }, 503)],
+    ['resposta sem reports', () => resposta({ geradoEm: '2026-12-07T17:59:00.000Z' })],
+    ['resposta sem data', () => resposta({ reports: [] })],
+  ])('lança quando a função devolve %s', async (_n, mk) => {
+    await expect(montar(mk()).loadReportsAoVivo()).rejects.toThrow()
+  })
+
+  test('com urlAoVivo vazia, a consulta está desligada e nem chama a rede', async () => {
+    const fetchFn = resposta({})
+    await expect(montar(fetchFn, '').loadReportsAoVivo()).rejects.toThrow(/desligada/)
+    expect(fetchFn).not.toHaveBeenCalled()
+  })
+})
