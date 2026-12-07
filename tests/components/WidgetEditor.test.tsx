@@ -51,7 +51,7 @@ test('salvar devolve o widget com os filtros e agrupamentos escolhidos', async (
   expect(onSave).toHaveBeenCalledTimes(1)
   expect(onSave.mock.calls[0][0]).toEqual({
     id: '', titulo: 'Meu gráfico', filtros: { etapas: ['Edição', 'Slides'] }, agruparPor: 'responsavel', empilharPor: 'categoria', slaDias: 10,
-    layout: { x: 0, y: 0, w: 4, h: 3 },
+    layout: { x: 0, y: 0, w: 4, h: 4 },
   })
 })
 

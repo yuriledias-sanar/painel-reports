@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { GroupBy, GroupCount } from '../domain/types'
 import { chaveVisual, corDaCategoria, ordenarVisuais } from '../lib/palette'
@@ -17,22 +18,59 @@ function corDaParte(chave: string, empilharPor: GroupBy | undefined, indice: num
   return indice < 7 ? `var(--series-${indice + 1})` : 'var(--series-other)'
 }
 
-function encurtar(texto: string, max = 16): string {
+function encurtar(texto: string, max = 14): string {
   return texto.length > max ? `${texto.slice(0, max - 1)}…` : texto
 }
 
-/** Nome da barra no eixo X: curto, e girado quando há muitas barras (não se sobrepõe em cartões estreitos). */
-function TickX({ x, y, payload, girar }: { x?: number; y?: number; payload?: { value: string }; girar: boolean }) {
+/** Quebra o nome em até duas linhas de no máximo `max` letras, sem cortar palavras; o resto vira reticências. */
+function quebrar(texto: string, max: number): string[] {
+  const linhas: string[] = []
+  let atual = ''
+  for (const palavra of texto.split(' ')) {
+    if (atual && `${atual} ${palavra}`.length > max) { linhas.push(atual); atual = palavra } else atual = atual ? `${atual} ${palavra}` : palavra
+  }
+  linhas.push(atual)
+  const duas = linhas.slice(0, 2).map(l => encurtar(l, max))
+  if (linhas.length > 2) duas[1] = encurtar(`${linhas[1]} ${linhas.slice(2).join(' ')}`, max)
+  return duas
+}
+
+/**
+ * Nome da barra no eixo X. Com espaço (cartão largo para o número de barras) fica reto, em até duas linhas;
+ * sem espaço gira 35° e encurta. O nome completo sempre aparece no tooltip.
+ */
+function TickX({ x, y, payload, girar, maxLetras }: { x?: number; y?: number; payload?: { value: string }; girar: boolean; maxLetras: number }) {
   const px = Number(x)
-  const py = Number(y) + 12
+  const py = Number(y) + 14
+  const texto = String(payload?.value ?? '')
+  if (girar) {
+    return (
+      <text x={px} y={py} fill="var(--text-secondary)" fontSize={12} textAnchor="end" transform={`rotate(-35 ${px} ${py})`}>
+        {encurtar(texto, 13)}
+      </text>
+    )
+  }
   return (
-    <text
-      x={px} y={py} fill="var(--text-secondary)" fontSize={12}
-      textAnchor={girar ? 'end' : 'middle'} transform={girar ? `rotate(-35 ${px} ${py})` : undefined}
-    >
-      {encurtar(String(payload?.value ?? ''), girar ? 16 : 16)}
+    <text x={px} y={py} fill="var(--text-secondary)" fontSize={12} textAnchor="middle">
+      {quebrar(texto, maxLetras).map((linha, i) => <tspan key={i} x={px} dy={i === 0 ? 0 : 14}>{linha}</tspan>)}
     </text>
   )
+}
+
+/** Largura do espaço do gráfico; 0 enquanto não medida (jsdom, primeira pintura). */
+function useLargura() {
+  const ref = useRef<HTMLDivElement>(null)
+  const [largura, setLargura] = useState(0)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    setLargura(el.getBoundingClientRect().width)
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(([e]) => setLargura(e.contentRect.width))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  return [ref, largura] as const
 }
 
 function chaveClicada(d: unknown): string | undefined {
@@ -53,33 +91,50 @@ export function WidgetChart({ grupos, agruparPor, empilharPor, titulo, onSelect 
     ? (empilharPor === 'categoria' ? ordenarVisuais : (c: string[]) => c)([...new Set(grupos.flatMap(g => Object.keys(visuais(g.partes))))])
     : []
   const empilhado = partesChaves.length > 0
-  // Muitas barras: nomes girados e mais curtos, para não se sobreporem em cartões estreitos.
-  const girar = grupos.length > 4
+  // Cada barra ganha uma faixa do eixo X. Se o nome cabe em duas linhas nela, fica reto; senão gira e encurta.
+  // Sem medida ainda (largura 0), vale a regra antiga: gira com mais de 4 barras.
+  const [areaRef, largura] = useLargura()
+  const faixa = largura > 0 ? (largura - 34) / Math.max(grupos.length, 1) : 0
+  const girar = largura > 0 ? faixa < 78 : grupos.length > 4
+  const maxLetras = Math.max(8, Math.floor((faixa - 6) / 6.6))
   const topoDaPilha = (linha: Linha) => [...partesChaves].reverse().find(k => Number(linha[k]) > 0)
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1" style={{ minHeight: 120 }}>
+      <div ref={areaRef} className="min-h-0 flex-1" style={{ minHeight: 120 }}>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={linhas} margin={{ top: 18, right: 8, bottom: 0, left: girar ? 22 : -18 }} barCategoryGap="30%">
+          <BarChart data={linhas} margin={{ top: 20, right: 4, bottom: 0, left: girar ? 22 : 0 }} barCategoryGap="28%">
             <CartesianGrid vertical={false} stroke="var(--line)" strokeWidth={1} />
-            <XAxis dataKey="chave" tickLine={false} axisLine={{ stroke: 'var(--line)' }} interval={0} height={girar ? 68 : 30} tick={<TickX girar={girar} />} />
-            <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
+            <XAxis dataKey="chave" tickLine={false} axisLine={{ stroke: 'var(--line-strong)' }} interval={0} height={girar ? 72 : 40} tick={<TickX girar={girar} maxLetras={maxLetras} />} />
+            <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={30} tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
             <Tooltip
               cursor={{ fill: 'var(--line)', opacity: 0.45 }}
+              wrapperStyle={{ outline: 'none', zIndex: 40 }}
               content={({ active, payload }) => {
                 if (!active || !payload?.length) return null
                 const linha = payload[0].payload as Linha
                 return (
-                  <div className="rounded-md border border-line bg-surface px-3 py-2 text-xs text-ink shadow">
-                    <div className="font-semibold">{linha.chave}</div>
-                    <div>{linha.total} {linha.total === 1 ? 'aula' : 'aulas'}</div>
-                    {empilhado && partesChaves.filter(k => Number(linha[k]) > 0).map(k => (
-                      <div key={k} className="flex items-center gap-1.5 text-muted">
-                        <span className="inline-block h-2 w-2 rounded-sm" style={{ background: corDaParte(k, empilharPor, partesChaves.indexOf(k)) }} />
-                        {k}: {linha[k]}
+                  <div className="min-w-[8rem] rounded-menu border border-line bg-surface px-3 py-2 text-[13px] text-ink shadow-pop">
+                    <div className="flex items-center gap-2 font-semibold">
+                      {!empilhado && agruparPor === 'categoria' && (
+                        <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: corDaCategoria(linha.chave) }} />
+                      )}
+                      {linha.chave}
+                    </div>
+                    <div className="tabular mt-0.5 text-muted">{linha.total} {linha.total === 1 ? 'aula' : 'aulas'}</div>
+                    {empilhado && (
+                      <div className="mt-1.5 space-y-1 border-t border-line pt-1.5">
+                        {partesChaves.filter(k => Number(linha[k]) > 0).map(k => (
+                          <div key={k} className="tabular flex items-center justify-between gap-4 text-muted">
+                            <span className="flex items-center gap-2">
+                              <span className="inline-block h-2.5 w-2.5 rounded-[3px]" style={{ background: corDaParte(k, empilharPor, partesChaves.indexOf(k)) }} />
+                              {k}
+                            </span>
+                            <span className="font-medium text-ink">{linha[k]}</span>
+                          </div>
+                        ))}
                       </div>
-                    ))}
+                    )}
                   </div>
                 )
               }}
@@ -87,7 +142,7 @@ export function WidgetChart({ grupos, agruparPor, empilharPor, titulo, onSelect 
             {empilhado ? (
               partesChaves.map((k, i) => (
                 <Bar
-                  key={k} dataKey={k} stackId="pilha" maxBarSize={24} cursor="pointer"
+                  key={k} dataKey={k} stackId="pilha" maxBarSize={28} cursor="pointer"
                   fill={corDaParte(k, empilharPor, i)} stroke="var(--surface)" strokeWidth={1}
                   onClick={d => { const c = chaveClicada(d); if (c) onSelect?.(c, k) }}
                 >
@@ -98,7 +153,7 @@ export function WidgetChart({ grupos, agruparPor, empilharPor, titulo, onSelect 
                       const linha = linhas[Number(p.index)]
                       if (!linha || topoDaPilha(linha) !== k) return null
                       return (
-                        <text x={Number(p.x) + Number(p.width) / 2} y={Number(p.y) - 6} textAnchor="middle" fill="var(--text-primary)" fontSize={13}>
+                        <text x={Number(p.x) + Number(p.width) / 2} y={Number(p.y) - 6} textAnchor="middle" fill="var(--text-primary)" fontSize={13} fontWeight={600}>
                           {linha.total}
                         </text>
                       )
@@ -107,21 +162,21 @@ export function WidgetChart({ grupos, agruparPor, empilharPor, titulo, onSelect 
                 </Bar>
               ))
             ) : (
-              <Bar dataKey="total" maxBarSize={24} radius={[4, 4, 0, 0]} cursor="pointer" onClick={d => { const c = chaveClicada(d); if (c) onSelect?.(c) }}>
+              <Bar dataKey="total" maxBarSize={28} radius={[4, 4, 0, 0]} cursor="pointer" onClick={d => { const c = chaveClicada(d); if (c) onSelect?.(c) }}>
                 {linhas.map(l => (
                   <Cell key={l.chave} fill={agruparPor === 'categoria' ? corDaCategoria(l.chave) : 'var(--series-neutral)'} />
                 ))}
-                <LabelList dataKey="total" position="top" fill="var(--text-primary)" fontSize={13} />
+                <LabelList dataKey="total" position="top" fill="var(--text-primary)" fontSize={13} fontWeight={600} />
               </Bar>
             )}
           </BarChart>
         </ResponsiveContainer>
       </div>
       {empilhado && partesChaves.length > 1 && (
-        <ul className="mt-1 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-muted" aria-label="Legenda">
+        <ul className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[13px] text-muted" aria-label="Legenda">
           {partesChaves.map((k, i) => (
             <li key={k} className="flex items-center gap-1.5">
-              <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: corDaParte(k, empilharPor, i) }} />
+              <span className="inline-block h-2.5 w-2.5 rounded-[3px]" style={{ background: corDaParte(k, empilharPor, i) }} />
               {k}
             </li>
           ))}

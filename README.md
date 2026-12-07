@@ -24,7 +24,7 @@ npm run build    # checagem de tipos + build de produção em dist/
 
 - **Trocar de BU:** botões no topo. O layout e os SLAs de cada BU são independentes.
 - **SLA:** digite os dias no campo do cartão. Só aceita número inteiro (decimais são arredondados para baixo); valor inválido volta ao último válido ao sair do campo. **0 conta todos os reports**.
-- **Mover/redimensionar:** arraste pelo cartão e puxe o canto. Fica salvo.
+- **Mover/redimensionar:** arraste pelo título do cartão e puxe o canto. Fica salvo. Em telas com menos de 900px os cartões viram uma pilha (sem arrastar), na mesma ordem.
 - **Menu `…` do cartão:** Editar, Duplicar, Excluir.
 - **+ Novo gráfico:** cria um gráfico com filtros próprios (etapas, substatus, responsáveis, tipo de recurso, agrupar por, empilhar por).
 - **Restaurar:** volta a BU atual para os gráficos padrão.

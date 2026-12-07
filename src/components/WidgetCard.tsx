@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { descreverFiltros } from '../domain/describe'
 import { filterReports, groupCounts } from '../domain/reports'
 import type { Report, Widget } from '../domain/types'
+import { cn } from '../lib/utils'
 import { WidgetChart } from './WidgetChart'
 
 interface Props {
@@ -28,16 +29,25 @@ function MenuDoCartao({ titulo, acoes }: { titulo: string; acoes: { rotulo: stri
       <button
         type="button" aria-label={`Ações de ${titulo}`} aria-haspopup="menu" aria-expanded={aberto}
         onClick={() => setAberto(v => !v)} onBlur={e => { if (!e.currentTarget.parentElement?.contains(e.relatedTarget)) setAberto(false) }}
-        className="rounded px-1.5 text-lg leading-none text-muted hover:bg-page hover:text-ink"
+        className={cn(
+          'grid h-8 w-8 place-items-center rounded-ctl text-muted transition-colors hover:bg-surface-2 hover:text-ink',
+          aberto && 'bg-surface-2 text-ink',
+        )}
       >
-        ⋯
+        <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+          <circle cx="3" cy="8" r="1.4" /><circle cx="8" cy="8" r="1.4" /><circle cx="13" cy="8" r="1.4" />
+        </svg>
       </button>
       {aberto && (
-        <ul role="menu" className="absolute right-0 z-20 mt-1 w-32 rounded-md border border-line bg-surface py-1 text-sm shadow-lg">
+        <ul role="menu" className="pop-in absolute right-0 z-20 mt-1 w-40 rounded-menu border border-line bg-surface p-1 text-sm shadow-pop">
           {acoes.map(a => (
             <li key={a.rotulo} role="none">
               <button
-                type="button" role="menuitem" className="block w-full px-3 py-1.5 text-left hover:bg-page"
+                type="button" role="menuitem"
+                className={cn(
+                  'flex min-h-9 w-full items-center rounded-ctl px-3 text-left transition-colors hover:bg-surface-2',
+                  a.rotulo === 'Excluir' && 'text-danger',
+                )}
                 onClick={() => { setAberto(false); a.fazer() }}
               >
                 {a.rotulo}
@@ -59,6 +69,7 @@ function lerDias(texto: string): number | null {
 export function WidgetCard({ widget, reports, hoje, onChange, onSelectSlice, onEditar, onDuplicar, onExcluir }: Props) {
   const filtrados = useMemo(() => filterReports(reports, widget, hoje), [reports, widget, hoje])
   const grupos = useMemo(() => groupCounts(filtrados, widget.agruparPor, widget.empilharPor), [filtrados, widget.agruparPor, widget.empilharPor])
+  const descricao = descreverFiltros(widget)
   const [texto, setTexto] = useState(String(widget.slaDias))
 
   // Se o SLA mudar por fora (restaurar, trocar de BU), o campo acompanha.
@@ -79,35 +90,40 @@ export function WidgetCard({ widget, reports, hoje, onChange, onSelectSlice, onE
   ].filter((a): a is { rotulo: string; fazer: () => void } => Boolean(a))
 
   return (
-    <section aria-label={widget.titulo} className="flex h-full flex-col rounded-lg border border-line bg-surface p-4 shadow-sm">
-      <header className="flex items-start justify-between gap-3">
-        <div className="widget-drag-handle min-w-0 cursor-grab">
-          <h2 className="truncate text-lg font-semibold text-ink" title={widget.titulo}>{widget.titulo}</h2>
-          <p className="text-[13px] leading-snug text-muted">{descreverFiltros(widget)}</p>
+    <section aria-label={widget.titulo} className="card flex h-full flex-col p-4 sm:p-5">
+      <header className="flex items-start gap-2">
+        <div className="widget-drag-handle min-w-0 flex-1 cursor-grab active:cursor-grabbing">
+          <h2 className="line-clamp-2 text-base font-semibold leading-snug text-ink [overflow-wrap:anywhere]" title={widget.titulo}>{widget.titulo}</h2>
+          <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-muted" title={descricao}>{descricao}</p>
         </div>
-        <div className="flex shrink-0 items-start gap-3">
-          <label className="flex flex-col text-xs text-muted">
-            Há mais de (dias)
-            <input
-              type="text" inputMode="numeric" value={texto} aria-label="Há mais de (dias)"
-              onChange={e => digitar(e.target.value)}
-              onBlur={() => setTexto(String(widget.slaDias))}
-              className="mt-0.5 w-20 rounded border border-line bg-page px-2 py-1 text-sm text-ink"
-            />
-          </label>
-          <div className="text-right">
-            <strong data-testid="contagem" className="block text-4xl font-semibold leading-none text-accent">{filtrados.length}</strong>
-            <span className="text-xs text-muted">{filtrados.length === 1 ? 'aula' : 'aulas'}</span>
-          </div>
-          {acoes.length > 0 && <MenuDoCartao titulo={widget.titulo} acoes={acoes} />}
-        </div>
+        {acoes.length > 0 && <div className="-mr-1.5 -mt-1 shrink-0"><MenuDoCartao titulo={widget.titulo} acoes={acoes} /></div>}
       </header>
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <div className="flex items-baseline gap-2">
+          <strong data-testid="contagem" className="text-[40px] font-semibold leading-none tracking-tight text-ink">{filtrados.length}</strong>
+          <span className="text-sm text-muted">{filtrados.length === 1 ? 'aula' : 'aulas'}</span>
+        </div>
+        <label className="flex items-center gap-2 text-[13px] text-muted">
+          há mais de
+          <input
+            type="text" inputMode="numeric" value={texto} aria-label="Há mais de (dias)"
+            onChange={e => digitar(e.target.value)}
+            onBlur={() => setTexto(String(widget.slaDias))}
+            className="field tabular !min-h-8 !w-14 !px-2 text-center font-medium"
+          />
+          dias
+        </label>
+      </div>
       {filtrados.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center py-6 text-sm text-muted">Nenhuma aula nesse critério.</div>
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 py-6 text-center">
+          <span aria-hidden className="grid h-9 w-9 place-items-center rounded-full bg-accent-soft text-accent">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9.5l3.2 3.2L14 5.8" /></svg>
+          </span>
+          <p className="text-sm text-muted">Nenhuma aula nesse critério.</p>
+        </div>
       ) : (
         <WidgetChart grupos={grupos} agruparPor={widget.agruparPor} empilharPor={widget.empilharPor} titulo={widget.titulo} onSelect={onSelectSlice} />
       )}
-      <footer className="mt-2 text-xs text-muted">Clique em uma coluna para ver as aulas.</footer>
     </section>
   )
 }

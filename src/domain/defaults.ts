@@ -32,7 +32,7 @@ export function defaultConfig(bu: BUFilter): BUConfig {
     widgets.push({
       id: `etapa-${slug(etapa)}`, titulo: etapa, filtros: { etapas: [etapa] },
       agruparPor: 'categoria', slaDias: slaPadraoDaEtapa(etapa),
-      layout: { x: (i % 3) * 4, y: 4 + Math.floor(i / 3) * 3, w: 4, h: 3 },
+      layout: { x: (i % 3) * 4, y: 4 + Math.floor(i / 3) * 4, w: 4, h: 4 },
     })
   })
   return { versao: 1, widgets }
