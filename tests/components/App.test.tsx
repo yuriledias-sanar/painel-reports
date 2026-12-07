@@ -43,7 +43,24 @@ test('trocar a BU troca o conjunto de widgets', async () => {
   await user.click(screen.getByRole('button', { name: 'Cetrus' }))
   await waitFor(() => expect(titulos()).toEqual(['Backlog pendente', 'Fora do SLA de resolução', 'Edição']))
   await user.click(screen.getByRole('button', { name: 'Todas' }))
-  await waitFor(() => expect(titulos()).toEqual(['Backlog pendente', 'Fora do SLA de resolução']))
+  await waitFor(() => expect(titulos()).toEqual([
+    'Backlog pendente', 'Fora do SLA de resolução', 'Em análise', 'Aguardando Comunicação', 'Aguardando Coordenador',
+    'Aguardando regravação', 'Slides', 'Edição', 'Pedagógico', 'Em investigação',
+  ]))
+})
+
+test('o painel de resumo acompanha a BU e abre os reports da etapa', async () => {
+  const user = userEvent.setup()
+  const { ds } = fakeDs(dados)
+  render(<App dataSource={ds} hoje={HOJE} />)
+  await screen.findByRole('region', { name: 'Backlog pendente' })
+  const resumo = screen.getByRole('complementary', { name: 'Resumo da BU' })
+  expect(within(resumo).getByText('Em aberto').previousElementSibling).toHaveTextContent('2') // Sanarflix: 2 dos 3 reports
+  await user.click(screen.getByRole('button', { name: 'Todas' }))
+  await waitFor(() => expect(within(resumo).getByText('Em aberto').previousElementSibling).toHaveTextContent('3'))
+  await user.click(within(resumo).getByRole('button', { name: 'Por etapa: Backlog, 2' }))
+  const dialogo = await screen.findByRole('dialog', { name: /Etapa · Backlog/ })
+  expect(within(dialogo).getByText('2 aulas')).toBeInTheDocument()
 })
 
 test('cada BU só conta os seus reports', async () => {
