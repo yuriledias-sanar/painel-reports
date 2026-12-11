@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { descreverFiltros } from '../domain/describe'
-import { filterReports, groupCounts } from '../domain/reports'
+import { chavesDe, filterReports, groupCounts } from '../domain/reports'
 import type { Report, Widget } from '../domain/types'
 import { cn } from '../lib/utils'
 import { WidgetChart } from './WidgetChart'
@@ -67,8 +67,24 @@ function lerDias(texto: string): number | null {
 }
 
 export function WidgetCard({ widget, reports, hoje, onChange, onSelectSlice, onEditar, onDuplicar, onExcluir }: Props) {
-  const filtrados = useMemo(() => filterReports(reports, widget, hoje), [reports, widget, hoje])
-  const grupos = useMemo(() => groupCounts(filtrados, widget.agruparPor, widget.empilharPor), [filtrados, widget.agruparPor, widget.empilharPor])
+  const filtradosBase = useMemo(() => filterReports(reports, widget, hoje), [reports, widget, hoje])
+  const gruposBase = useMemo(() => groupCounts(filtradosBase, widget.agruparPor, widget.empilharPor), [filtradosBase, widget.agruparPor, widget.empilharPor])
+
+  // Filtro rápido e temporário: barras tiradas da amostra com um clique no nome. Não é salvo (some ao recarregar).
+  const [ocultas, setOcultas] = useState<string[]>([])
+  useEffect(() => { setOcultas([]) }, [widget.agruparPor])
+  // Só vale o que ainda existe no gráfico (os dados podem mudar ao atualizar).
+  const ocultasAtivas = useMemo(() => ocultas.filter(c => gruposBase.some(g => g.chave === c)), [ocultas, gruposBase])
+  const filtrados = useMemo(
+    () => (ocultasAtivas.length === 0 ? filtradosBase : filtradosBase.filter(r => chavesDe(r, widget.agruparPor).some(k => !ocultasAtivas.includes(k)))),
+    [filtradosBase, ocultasAtivas, widget.agruparPor],
+  )
+  const grupos = useMemo(
+    () => (ocultasAtivas.length === 0 ? gruposBase : groupCounts(filtrados, widget.agruparPor, widget.empilharPor).filter(g => !ocultasAtivas.includes(g.chave))),
+    [gruposBase, filtrados, ocultasAtivas, widget.agruparPor, widget.empilharPor],
+  )
+  const ocultar = (chave: string) => setOcultas(o => (o.includes(chave) ? o : [...o, chave]))
+  const mostrar = (chave: string) => setOcultas(o => o.filter(c => c !== chave))
   const descricao = descreverFiltros(widget)
   const [texto, setTexto] = useState(String(widget.slaDias))
 
@@ -114,15 +130,31 @@ export function WidgetCard({ widget, reports, hoje, onChange, onSelectSlice, onE
           dias
         </label>
       </div>
+      {ocultasAtivas.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[13px]" aria-label="Ocultos da amostra">
+          <span className="text-muted">Ocultos:</span>
+          {ocultasAtivas.map(c => (
+            <button
+              key={c} type="button" onClick={() => mostrar(c)} aria-label={`Mostrar ${c} de novo`} title="Clique para mostrar de novo"
+              className="inline-flex max-w-[12rem] items-center gap-1 rounded-full bg-surface-2 px-2.5 py-0.5 text-ink transition-colors hover:bg-line"
+            >
+              <span className="truncate">{c}</span><span aria-hidden className="text-muted">×</span>
+            </button>
+          ))}
+          {ocultasAtivas.length > 1 && (
+            <button type="button" onClick={() => setOcultas([])} className="px-1 text-accent underline-offset-2 hover:underline">Mostrar tudo</button>
+          )}
+        </div>
+      )}
       {filtrados.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 py-6 text-center">
           <span aria-hidden className="grid h-9 w-9 place-items-center rounded-full bg-accent-soft text-accent">
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9.5l3.2 3.2L14 5.8" /></svg>
           </span>
-          <p className="text-sm text-muted">Nenhuma aula nesse critério.</p>
+          <p className="text-sm text-muted">{ocultasAtivas.length > 0 ? 'Tudo foi ocultado da amostra.' : 'Nenhuma aula nesse critério.'}</p>
         </div>
       ) : (
-        <WidgetChart grupos={grupos} agruparPor={widget.agruparPor} empilharPor={widget.empilharPor} titulo={widget.titulo} onSelect={onSelectSlice} />
+        <WidgetChart grupos={grupos} agruparPor={widget.agruparPor} empilharPor={widget.empilharPor} titulo={widget.titulo} onSelect={onSelectSlice} onOcultar={ocultar} />
       )}
     </section>
   )

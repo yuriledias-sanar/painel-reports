@@ -9,6 +9,8 @@ interface Props {
   empilharPor?: GroupBy
   titulo: string
   onSelect?: (chave: string, parte?: string) => void
+  /** Clique no nome da barra: tira essa barra da amostra (temporário, só neste cartão). */
+  onOcultar?: (chave: string) => void
 }
 
 type Linha = { chave: string; total: number; zero: number } & Record<string, number | string>
@@ -39,20 +41,29 @@ function quebrar(texto: string, max: number): string[] {
  * Nome da barra no eixo X. Com espaço (cartão largo para o número de barras) fica reto, em até duas linhas;
  * sem espaço gira 35° e encurta. O nome completo sempre aparece no tooltip.
  */
-function TickX({ x, y, payload, girar, maxLetras }: { x?: number; y?: number; payload?: { value: string }; girar: boolean; maxLetras: number }) {
+function TickX({ x, y, payload, girar, maxLetras, onOcultar }: { x?: number; y?: number; payload?: { value: string }; girar: boolean; maxLetras: number; onOcultar?: (chave: string) => void }) {
   const px = Number(x)
   const py = Number(y) + 14
   const texto = String(payload?.value ?? '')
+  // Com onOcultar, o nome vira um botão: clique (ou Enter/Espaço) tira a barra da amostra.
+  const interativo = onOcultar
+    ? {
+        role: 'button' as const, tabIndex: 0, 'aria-label': `Ocultar ${texto} da amostra`, style: { cursor: 'pointer' },
+        onClick: () => onOcultar(texto),
+        onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOcultar(texto) } },
+      }
+    : {}
+  const dica = onOcultar ? <title>{`${texto} · clique para ocultar da amostra`}</title> : null
   if (girar) {
     return (
-      <text x={px} y={py} fill="var(--text-secondary)" fontSize={12} textAnchor="end" transform={`rotate(-35 ${px} ${py})`}>
-        {encurtar(texto, 13)}
+      <text x={px} y={py} fill="var(--text-secondary)" fontSize={12} textAnchor="end" transform={`rotate(-35 ${px} ${py})`} {...interativo}>
+        {dica}{encurtar(texto, 13)}
       </text>
     )
   }
   return (
-    <text x={px} y={py} fill="var(--text-secondary)" fontSize={12} textAnchor="middle">
-      {quebrar(texto, maxLetras).map((linha, i) => <tspan key={i} x={px} dy={i === 0 ? 0 : 14}>{linha}</tspan>)}
+    <text x={px} y={py} fill="var(--text-secondary)" fontSize={12} textAnchor="middle" {...interativo}>
+      {dica}{quebrar(texto, maxLetras).map((linha, i) => <tspan key={i} x={px} dy={i === 0 ? 0 : 14}>{linha}</tspan>)}
     </text>
   )
 }
@@ -78,7 +89,7 @@ function chaveClicada(d: unknown): string | undefined {
   return x?.payload?.chave ?? x?.chave
 }
 
-export function WidgetChart({ grupos, agruparPor, empilharPor, titulo, onSelect }: Props) {
+export function WidgetChart({ grupos, agruparPor, empilharPor, titulo, onSelect, onOcultar }: Props) {
   const visuais = (partes: Record<string, number>): Record<string, number> => {
     if (empilharPor !== 'categoria') return partes
     const out: Record<string, number> = {}
@@ -105,7 +116,7 @@ export function WidgetChart({ grupos, agruparPor, empilharPor, titulo, onSelect 
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={linhas} margin={{ top: 20, right: 4, bottom: 0, left: girar ? 22 : 0 }} barCategoryGap="28%">
             <CartesianGrid vertical={false} stroke="var(--line)" strokeWidth={1} />
-            <XAxis dataKey="chave" tickLine={false} axisLine={{ stroke: 'var(--line-strong)' }} interval={0} height={girar ? 72 : 40} tick={<TickX girar={girar} maxLetras={maxLetras} />} />
+            <XAxis dataKey="chave" tickLine={false} axisLine={{ stroke: 'var(--line-strong)' }} interval={0} height={girar ? 72 : 40} tick={<TickX girar={girar} maxLetras={maxLetras} {...(onOcultar ? { onOcultar } : {})} />} />
             <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={30} tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
             <Tooltip
               cursor={{ fill: 'var(--line)', opacity: 0.45 }}
